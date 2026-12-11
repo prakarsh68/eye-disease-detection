@@ -1,5 +1,7 @@
 # data, caches and training outputs (large, regenerated locally)
 data/
+retinal-dataset/
+__MACOSX/
 runs/
 models/*/
 *.npy
