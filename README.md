@@ -9,7 +9,7 @@ Retinal disease triage from OCT B-scans with a CNN trained **from scratch** (CNV
 | Phase | Milestone | State |
 |---|---|---|
 | A1 | 1. Data: parsing, dedupe, patient-level split, 192 px cache | ✅ |
-| A1 | 2. ScratchResNet + GPU augmentation + training loop | ⏳ |
+| A1 | 2. ScratchResNet + GPU augmentation + training loop | ✅ code, ⏳ full run |
 | A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ⏳ |
 | A2 | 4. Web app (FastAPI + HTML/JS) | ⏳ |
 | B  | Pretrained ResNet-18 on the same split + comparison | after Phase A |
@@ -74,6 +74,10 @@ retinascan/config.py      classes, urgency, sizes, paths
 retinascan/preprocess.py  scan preprocessing, shared by training and the app
 retinascan/data.py        listing, cache, duplicates, patient-level split
 retinascan/synthetic.py   synthetic test dataset
+retinascan/model.py       ScratchResNet (+ build_model for Phase B)
+retinascan/augment.py     GPU batch augmentation and eval transform
+retinascan/train.py       training loop: balanced sampling, SGD+EMA, bf16, checkpoints/resume
+retinascan/inference.py   batched prediction (shared with the app)
 scripts/                  prepare_data.py, check_gpu.py
 retinascan_train.ipynb    Phase A notebook
 data/raw/                 manual dataset download goes here (git-ignored)
