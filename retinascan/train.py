@@ -296,7 +296,7 @@ def train(cfg: TrainConfig, splits: pd.DataFrame, images: np.ndarray, log=print)
         ema.model.load_state_dict(ck["ema"])
         ema.updates = ck["ema_updates"]
         opt.load_state_dict(ck["optimizer"])
-        gen.set_state(ck["generator"])
+        gen.set_state(ck["generator"].cpu())  # map_location may have put it on the GPU
         history, start_epoch, step = ck["history"], ck["epoch"], ck["step"]
         log(f"Resumed from {ckpt_path} after epoch {start_epoch}")
     log(f"{cfg.arch}: {count_params(model) / 1e6:.2f} M parameters | {steps_per_epoch} steps/epoch | "
