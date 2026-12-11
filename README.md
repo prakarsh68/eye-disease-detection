@@ -1,0 +1,85 @@
+# RetinaScan
+
+Retinal disease triage from OCT B-scans with a CNN trained **from scratch** (CNV, DME, Drusen, Normal), plus a web app with Grad-CAM explanations. Linked to **SDG 3** (Good Health and Well-being).
+
+> ⚠️ **Research and education project, not a medical device.** It must not be used to diagnose or treat anyone.
+
+## Status
+
+| Phase | Milestone | State |
+|---|---|---|
+| A1 | 1. Data: parsing, dedupe, patient-level split, 192 px cache | ✅ |
+| A1 | 2. ScratchResNet + GPU augmentation + training loop | ⏳ |
+| A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ⏳ |
+| A2 | 4. Web app (FastAPI + HTML/JS) | ⏳ |
+| B  | Pretrained ResNet-18 on the same split + comparison | after Phase A |
+
+## Local setup (VS Code + NVIDIA GPU)
+
+Training runs locally, not in Colab. The RTX 5050 (Blackwell) needs a PyTorch build for **CUDA 12.8+**.
+
+Windows (PowerShell), Python 3.11 or 3.12:
+
+```
+python -m venv retina-env
+retina-env\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+python scripts/check_gpu.py
+```
+
+On Linux, activate with `source retina-env/bin/activate`.
+
+`check_gpu.py` should print capability `(12, 0)` and `bf16 supported: True`.
+
+In VS Code, open `retinascan_train.ipynb` and pick the `retina-env` interpreter as the kernel.
+
+**Kaggle credentials:** put `kaggle.json` in `C:\Users\<you>\.kaggle\` (Linux: `~/.kaggle/`), or set `KAGGLE_USERNAME` / `KAGGLE_KEY`. The download is several GB (it also contains chest X-rays, which are ignored), so keep about 10 GB of disk free.
+
+## Data preparation
+
+Either run section 1 of the notebook, or:
+
+```
+python scripts/prepare_data.py --download
+```
+
+or, with an existing download:
+
+```
+python scripts/prepare_data.py --data-dir "D:\datasets\kermany2018"
+```
+
+What it does:
+1. pools `train/`, `val/` and `test/` and parses class and patient ID from names like `CNV-1016042-1.jpeg`;
+2. decodes every scan once into `data/cache/images_192.npy` (192×192 uint8, ~3.1 GB, written through a memory map) and computes a perceptual hash;
+3. drops duplicates whose copies have **different labels**, keeps one copy of same-label duplicates, and ties together the patients of a duplicate so both copies land in the same split;
+4. splits 80/10/10 **by patient** with `StratifiedGroupKFold` (fold 0 = test, fold 1 = val) and asserts that no patient or identical image is in two splits;
+5. writes `data/splits.csv` and `data/data_report.json`.
+
+Phase B loads `data/splits.csv` and never re-splits.
+
+## Tests
+
+```
+pytest -q
+```
+
+The tests run the whole data pipeline on a small synthetic dataset (`retinascan/synthetic.py`). It contains drawn, OCT-like images, not real scans, and includes the awkward cases: multi-class patients, duplicates, label conflicts, padding and train/test patient overlap.
+
+## Layout
+
+```
+retinascan/config.py      classes, urgency, sizes, paths
+retinascan/preprocess.py  scan preprocessing, shared by training and the app
+retinascan/data.py        listing, cache, duplicates, patient-level split
+retinascan/synthetic.py   synthetic test dataset
+scripts/                  prepare_data.py, check_gpu.py
+retinascan_train.ipynb    Phase A notebook
+```
+
+## Dataset and citation
+
+Kermany D., Zhang K., Goldbaum M. (2018). *Labeled Optical Coherence Tomography (OCT) and Chest X-Ray Images for Classification*. Mendeley Data, v2. CC BY 4.0. https://doi.org/10.17632/rscbjbr9sj.2
+
+Kermany D. S. et al. (2018). Identifying medical diagnoses and treatable diseases by image-based deep learning. *Cell* 172(5), 1122–1131.

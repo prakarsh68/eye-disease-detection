@@ -1,0 +1,11 @@
+# Install PyTorch FIRST, separately, built for CUDA 12.8 (needed by the RTX 5050):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+numpy
+pandas
+pillow
+imagehash
+scikit-learn
+matplotlib
+kagglehub
+ipykernel
+pytest

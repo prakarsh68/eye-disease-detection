@@ -1,0 +1,18 @@
+# data, caches and training outputs (large, regenerated locally)
+data/
+runs/
+models/*/
+*.npy
+*.pt
+*.zip
+# environments
+retina-env/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+# credentials
+kaggle.json
+.env
