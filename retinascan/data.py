@@ -53,21 +53,37 @@ def _child_dir(parent: Path, name: str) -> Path | None:
     return None
 
 
-def find_oct_root(base: str | Path) -> Path:
-    """Find the OCT2017 folder (the one holding train/ and test/) under `base`.
+def _looks_like_oct_root(d: Path) -> bool:
+    """A folder with train/ and test/, where train/ has at least one class folder."""
+    train, test = _child_dir(d, "train"), _child_dir(d, "test")
+    if train is None or test is None:
+        return False
+    return any(_child_dir(train, c) is not None for c in CLASSES)
 
-    The Kaggle download names it 'OCT2017 ' (trailing space) and nests copies;
-    any folder whose name strips to OCT2017 and contains train/ is accepted.
-    `base` may also be the OCT2017 folder itself.
+
+def find_oct_root(base: str | Path) -> Path:
+    """Find the OCT dataset folder (the one holding train/ and test/ with class folders).
+
+    Works with the Kaggle download ('OCT2017 ' with a trailing space, nested
+    copies), the Mendeley download ('CellData/OCT' or 'OCT'), a manual unzip,
+    or `base` being that folder itself. Chest X-ray folders are ignored because
+    they have no CNV/DME/DRUSEN/NORMAL sub-folders. The shallowest match wins.
     """
     base = Path(base)
     if not base.exists():
         raise FileNotFoundError(base)
-    candidates = [base] + sorted(p for p in base.rglob("*") if p.is_dir() and p.name.strip().upper() == "OCT2017")
-    for c in candidates:
-        if _child_dir(c, "train") is not None and _child_dir(c, "test") is not None:
-            return c
-    raise FileNotFoundError(f"No OCT2017 folder with train/ and test/ found under {base}")
+    if _looks_like_oct_root(base):
+        return base
+    candidates = sorted(
+        (p for p in base.rglob("*") if p.is_dir() and p.name.strip().lower() == "train"),
+        key=lambda p: (len(p.parts), str(p)),
+    )
+    for train_dir in candidates:
+        if _looks_like_oct_root(train_dir.parent):
+            return train_dir.parent
+    raise FileNotFoundError(
+        f"No folder with train/ and test/ containing CNV/DME/DRUSEN/NORMAL found under {base}"
+    )
 
 
 def download_kermany() -> Path:

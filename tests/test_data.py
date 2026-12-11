@@ -81,3 +81,14 @@ def test_split_is_deterministic(prepared):
     _, split, _ = prepared
     again = D.make_patient_split(split.drop(columns="split"), seed=42)
     assert again["split"].tolist() == split["split"].tolist()
+
+
+def test_find_oct_root_layouts(tmp_path):
+    for layout in ("kaggle/OCT2017 ", "kaggle2/oct2017/OCT2017", "mendeley/CellData/OCT", "plain/OCT"):
+        root = tmp_path / layout
+        for split in ("train", "test"):
+            (root / split / "CNV").mkdir(parents=True)
+        # a chest X-ray folder with train/test must be ignored
+        (tmp_path / layout.split("/")[0] / "chest_xray" / "train" / "PNEUMONIA").mkdir(parents=True, exist_ok=True)
+        (tmp_path / layout.split("/")[0] / "chest_xray" / "test").mkdir(parents=True, exist_ok=True)
+        assert D.find_oct_root(tmp_path / layout.split("/")[0]) == root

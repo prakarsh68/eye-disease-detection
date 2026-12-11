@@ -76,6 +76,7 @@ retinascan/data.py        listing, cache, duplicates, patient-level split
 retinascan/synthetic.py   synthetic test dataset
 scripts/                  prepare_data.py, check_gpu.py
 retinascan_train.ipynb    Phase A notebook
+data/raw/                 manual dataset download goes here (git-ignored)
 ```
 
 ## Dataset and citation
