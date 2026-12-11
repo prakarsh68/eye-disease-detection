@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pytest
 
@@ -84,7 +86,8 @@ def test_split_is_deterministic(prepared):
 
 
 def test_find_oct_root_layouts(tmp_path):
-    for layout in ("kaggle/OCT2017 ", "kaggle2/oct2017/OCT2017", "mendeley/CellData/OCT", "plain/OCT"):
+    kaggle = "kaggle/OCT2017" if os.name == "nt" else "kaggle/OCT2017 "  # Windows: no trailing spaces
+    for layout in (kaggle, "kaggle2/oct2017/OCT2017", "mendeley/CellData/OCT", "plain/OCT"):
         root = tmp_path / layout
         for split in ("train", "test"):
             (root / split / "CNV").mkdir(parents=True)

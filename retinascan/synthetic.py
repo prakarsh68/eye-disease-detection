@@ -8,6 +8,7 @@ widths and test patients that also appear in train.
 """
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -51,9 +52,11 @@ def make_synthetic_oct(
     images_per_patient: int = 3,
     seed: int = 0,
 ) -> Path:
-    """Write <out_dir>/OCT2017 /{train,val,test}/<CLASS>/<CLASS>-<pid>-<n>.jpeg and return that folder."""
+    """Write <out_dir>/OCT2017/{train,val,test}/<CLASS>/<CLASS>-<pid>-<n>.jpeg and return that folder."""
     rng = np.random.default_rng(seed)
-    root = Path(out_dir) / "OCT2017 "  # trailing space, as in the Kaggle download
+    # The Kaggle download names the folder "OCT2017 " (trailing space). Windows
+    # cannot create such a folder, so the space is only added on other systems.
+    root = Path(out_dir) / ("OCT2017" if os.name == "nt" else "OCT2017 ")
     if root.exists():
         shutil.rmtree(root)
     pid = 1000000
