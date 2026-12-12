@@ -121,22 +121,25 @@ async function loadModel() {
 function renderHome() {
   const i = state.info, m = i.metrics, d = i.data_report;
   const stats = [];
-  if (d) stats.push([d.duplicates.n_images_out, "int", "OCT scans after cleaning"], [d.duplicates.n_patients_out, "int", "patients"]);
-  stats.push([m.test_acc, "pct", "test accuracy (per scan)"], [m.urgent.auc, "auc", "urgent-referral ROC-AUC"]);
-  if (i.inference_ms_cpu) stats.push([i.inference_ms_cpu, "ms", "per scan on a laptop CPU"]);
-  $("#home-stats").innerHTML = stats.map(([v, f, l], k) => `<div class="stat reveal" style="--d:${k * 0.07}s"><div class="v" data-count="${v}" data-fmt="${f}">${COUNT_FMT[f](v)}</div><div class="l">${l}</div></div>`).join("");
+  if (d) stats.push([d.duplicates.n_images_out, "int", "OCT scans after cleaning", "scans"], [d.duplicates.n_patients_out, "int", "patients", "patients"]);
+  stats.push([m.test_acc, "pct", "test accuracy (per scan)", "acc"], [m.urgent.auc, "auc", "urgent-referral ROC-AUC", "auc"]);
+  if (i.inference_ms_cpu) stats.push([i.inference_ms_cpu, "ms", "per scan on a laptop CPU", "speed"]);
+  $("#home-stats").innerHTML = stats.map(([v, f, l, ic], k) => `<div class="stat reveal" style="--d:${k * 0.07}s"><span class="stat-ic" aria-hidden="true">${STAT_ICON[ic]}</span><div><div class="v" data-count="${v}" data-fmt="${f}">${COUNT_FMT[f](v)}</div><div class="l">${l}</div></div></div>`).join("");
 
   const ci = i.condition_info.classes;
   $("#home-conditions").innerHTML = i.classes.map((c) => {
     const u = URGENCY[i.urgency_of_class[c]];
     const first = (ci[c].what_it_is || "").split(/(?<=\.)\s/)[0];
-    return `<div class="cond reveal" style="--c:${CLASS_COLOR[c]};--d:${i.classes.indexOf(c) * 0.08}s">
+    const sample = (state.samples || []).find((s) => s.label === c);
+    return `<div class="cond tilt reveal" tabindex="0" style="--c:${CLASS_COLOR[c]};--d:${i.classes.indexOf(c) * 0.08}s">
+      <div class="cond-media">${condArt(c)}${sample ? `<img src="${esc(sample.url)}" alt="A real test scan labelled ${esc(c)}" loading="lazy"><span class="hint">hover: real scan</span>` : ""}</div>
       <h3>${esc(ci[c].display_name)}</h3><div class="full">${esc(ci[c].full_name)}</div>
       <p>${esc(first)}</p>
       <div><span class="badge sm ${i.urgency_of_class[c]}">${u.icon} ${u.label}</span></div></div>`;
   }).join("");
 
   observeReveals();
+  initTilt($("#home-conditions"));
 }
 
 /* ---------- the clinic monitor: one unseen test scan per class, analysed live ---------- */
@@ -317,7 +320,7 @@ async function analyse(fileOrBlob, name, trueLabel = null) {
   const box = $("#result");
   box.classList.remove("empty");
   $("#education").hidden = true;
-  box.innerHTML = `<div class="progress-wrap"><h3>Analysing ${esc(name)}</h3>
+  box.innerHTML = `<div class="progress-wrap">${mascotSvg("looking")}<h3>Analysing ${esc(name)}</h3>
     <ol class="progress">${STEPS.map((s) => `<li><span class="dot"></span>${esc(s)}</li>`).join("")}</ol></div>`;
   const items = $$(".progress li", box);
   let k = 0;
@@ -366,13 +369,17 @@ function renderResult() {
     ${warnings.join("")}
     <div class="${notOct ? "dim" : ""}">
       <div class="res-head">
-        <div>
-          <div class="res-class">${esc(ci[cls].display_name)} · ${pct(r.confidence)}</div>
-          <div class="res-full">${esc(ci[cls].full_name)}</div>
+        <div class="res-who">${mascotSvg(r.urgency === "none" ? "happy" : r.urgency === "urgent" ? "worried" : "")}
+          <div>
+            <div class="res-class">${esc(ci[cls].display_name)} · ${pct(r.confidence)}</div>
+            <div class="res-full">${esc(ci[cls].full_name)}</div>
+            <span class="badge pop ${r.urgency}" role="status"><span aria-hidden="true">${u.icon}</span>${u.label}</span>
+          </div>
         </div>
-        <span class="badge ${r.urgency}" role="status"><span aria-hidden="true">${u.icon}</span>${u.label}</span>
+        ${gaugeSvg(r.p_urgent, r.urgent_threshold)}
       </div>
       ${trueLine}
+      <div class="res-art">${condArt(cls)}<p>Diagram: what ${esc(ci[cls].display_name)} typically looks like in an OCT cross-section (not drawn from this scan).</p></div>
       <div class="bars" role="group" aria-label="Class probabilities (click to change the heatmap)">${bars}</div>
       <div class="viewer-bar">
         <div class="seg" role="group" aria-label="Heatmap view">
@@ -385,7 +392,12 @@ function renderResult() {
       <div id="viewer"></div>
       <p class="meta-line"><span>${esc(r.name)} · ${r.image_size[0]}×${r.image_size[1]} px · ${esc(info.model_name)} · ${fmt(r.latency_ms.total, 0)} ms (model ${fmt(r.latency_ms.model, 0)} ms)</span></p>
     </div>`;
-  requestAnimationFrame(() => $$(".bar-fill[data-w]").forEach((b) => (b.style.width = `${b.dataset.w}%`)));
+  $$(".bar-fill[data-w]").forEach((b, k) => (b.style.transitionDelay = `${0.15 + k * 0.12}s`));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $$(".bar-fill[data-w]").forEach((b) => (b.style.width = `${b.dataset.w}%`));
+    const g = $("#result .gauge .fill");
+    if (g) g.style.strokeDashoffset = g.dataset.to;
+  }));
   $$(".bar-row").forEach((b) => b.addEventListener("click", () => setCamClass(b.dataset.c)));
   $$(".viewer-bar .seg button").forEach((b) => b.addEventListener("click", () => {
     state.view = b.dataset.view;
@@ -395,6 +407,17 @@ function renderResult() {
   $("#print-btn").addEventListener("click", () => window.print());
   renderViewer();
   renderEducation(cls, r.urgency);
+}
+
+// how urgent: P(CNV) + P(DME) as a ring, with the referral threshold marked
+function gaugeSvg(p, thr) {
+  const r = 40, C = 2 * Math.PI * r, col = p >= thr ? "var(--critical)" : "var(--good)";
+  const a = 2 * Math.PI * thr, tx = 50 + r * Math.cos(a), ty = 50 + r * Math.sin(a);
+  return `<div class="gauge" title="P(urgent) = P(CNV) + P(DME) = ${pct(p)}; referral threshold ${pct(thr)}">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="${r}" fill="none" stroke-width="10"/>
+      <circle class="fill" cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-to="${(C * (1 - p)).toFixed(1)}"/>
+      <line class="thr" x1="${(50 + (r - 8) * Math.cos(a)).toFixed(1)}" y1="${(50 + (r - 8) * Math.sin(a)).toFixed(1)}" x2="${(50 + (r + 8) * Math.cos(a)).toFixed(1)}" y2="${(50 + (r + 8) * Math.sin(a)).toFixed(1)}"/></svg>
+    <div class="g-txt"><b>${pct(p, 0)}</b><span>urgent</span></div></div>`;
 }
 
 function setCamClass(c) {
@@ -1069,9 +1092,122 @@ function showStory(k) {
   panel.classList.remove("swap"); void panel.offsetWidth; panel.classList.add("swap");
 }
 
+
+/* ======================= playful layer ======================= */
+// 7. the mascot: a friendly eye. mood: "" | "looking" | "happy" | "worried"
+function mascotSvg(mood = "", cls = "") {
+  return `<svg class="mascot ${cls} ${mood}" viewBox="0 0 100 100" aria-hidden="true">
+    <path class="brow" d="M18 20 L40 26 M82 20 L60 26"/>
+    <g class="lash"><path d="M30 30 l-6 -9 M50 25 v-11 M70 30 l6 -9"/></g>
+    <path class="white" d="M8 54 C24 26 76 26 92 54 C76 82 24 82 8 54z"/>
+    <g class="iris"><circle cx="50" cy="54" r="17" fill="#c2406b"/><circle cx="50" cy="54" r="8.5" fill="#2b2124"/><circle cx="55" cy="48" r="4" fill="#fff"/></g>
+    <path class="lid" d="M8 54 C24 26 76 26 92 54 C76 46 24 46 8 54z"/>
+    <ellipse class="cheek" cx="16" cy="76" rx="8" ry="4.5"/><ellipse class="cheek" cx="84" cy="76" rx="8" ry="4.5"/>
+    <path class="smile" d="M38 88 Q50 97 62 88"/>
+  </svg>`;
+}
+function initMascots() {
+  $("#hero-mascot").innerHTML = mascotSvg("", "lg");
+  $("#empty-state").insertAdjacentHTML("afterbegin", mascotSvg());
+  const iris = $("#hero-mascot .iris");
+  if (!iris || reduceMotion) return;
+  window.addEventListener("pointermove", (e) => {     // the hero eye follows the pointer
+    if (state.page !== "home") return;
+    const b = iris.ownerSVGElement.getBoundingClientRect();
+    const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
+    const d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 300);
+    iris.style.transform = `translate(${(dx / d) * 11 * k}px, ${(dy / d) * 6 * k}px)`;
+  });
+}
+
+// 1. retina layers drifting behind the headline
+function initWaves() {
+  const svg = $("#waves");
+  if (!svg) return;
+  const lines = [
+    { y: 150, a: 16, c: "#f3a9bd", o: 0.55, s: 70 }, { y: 185, a: 12, c: "#f7c3d1", o: 0.6, s: 95 },
+    { y: 215, a: 10, c: "#ffd84d", o: 0.55, s: 60 }, { y: 245, a: 14, c: "#f3a9bd", o: 0.45, s: 110 },
+    { y: 285, a: 18, c: "#e2809c", o: 0.5, s: 80 }, { y: 320, a: 9, c: "#ffe48a", o: 0.6, s: 130 },
+  ];
+  svg.innerHTML = lines.map((l, k) => {
+    let d = "";
+    for (let x = 0; x <= 2400; x += 20) {   // period 800 so a shift of 800 loops seamlessly
+      const t = (x / 800) * 2 * Math.PI;
+      const y = l.y + l.a * Math.sin(t + k) + l.a * 0.45 * Math.sin(2 * t + k * 1.7) - 26 * Math.exp(-(((x % 800) - 400) ** 2) / 9000);
+      d += `${x ? "L" : "M"}${x},${y.toFixed(1)} `;
+    }
+    return `<path d="${d}" stroke="${l.c}" stroke-opacity="${l.o}" style="animation-duration:${l.s}s"/>`;
+  }).join("");
+}
+
+// 9. a small drawn diagram of each condition on OCT
+function condArt(c) {
+  const ilmNormal = "M0,26 C60,26 78,26 88,34 C94,39 106,39 112,34 C122,26 140,26 200,26";
+  const ilm = {
+    NORMAL: ilmNormal, DRUSEN: ilmNormal,
+    DME: "M0,24 C50,24 66,14 84,14 C96,14 104,18 116,14 C134,10 150,24 200,24",
+    CNV: "M0,26 C60,26 74,20 88,18 C96,17 104,17 112,18 C126,20 140,26 200,26",
+  }[c] || ilmNormal;
+  const layers = [38, 46, 54].map((y) => `<path d="M0,${y} C70,${y} 80,${y + (c === "DME" ? -6 : c === "CNV" ? -5 : 2)} 100,${y + (c === "DME" ? -6 : c === "CNV" ? -5 : 2)} C120,${y + (c === "DME" ? -6 : c === "CNV" ? -5 : 2)} 130,${y} 200,${y}" stroke="var(--ink-3)" stroke-opacity=".45" stroke-width="1.4" fill="none"/>`).join("");
+  let rpe = `<path d="M0,64 H200" stroke="var(--rose)" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  let extra = "";
+  if (c === "DRUSEN") {
+    rpe = `<path d="M0,64 H38 Q48,50 58,64 H92 Q104,46 116,64 H146 Q154,54 162,64 H200" stroke="var(--rose)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    extra = `<path d="M40,64 Q48,54 56,64z M94,64 Q104,50 114,64z M148,64 Q154,57 160,64z" fill="var(--s4)" opacity=".85"/>`;
+  } else if (c === "DME") {
+    extra = `<g fill="var(--s2)" fill-opacity=".3" stroke="var(--s2)" stroke-width="1.5"><ellipse cx="80" cy="36" rx="10" ry="7"/><ellipse cx="102" cy="40" rx="12" ry="9"/><ellipse cx="124" cy="34" rx="8" ry="6"/><ellipse cx="60" cy="42" rx="6" ry="4"/></g>`;
+  } else if (c === "CNV") {
+    rpe = `<path d="M0,64 H74 Q100,36 126,64 H200" stroke="var(--rose)" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    extra = `<path d="M78,64 Q100,40 122,64z" fill="var(--s1)" fill-opacity=".3"/><path d="M84,66 q6,-10 12,-4 t10,-8 t10,6 M92,72 q8,-8 14,-2 t8,-6" stroke="#dc3c3d" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  }
+  return `<svg viewBox="0 0 200 90" preserveAspectRatio="none" role="img" aria-label="Diagram of ${esc(c)} on an OCT cross-section">
+    <rect x="0" y="66" width="200" height="24" fill="var(--pink)" opacity=".35"/>
+    <path d="${ilm} V0 H0z" fill="var(--surface)" opacity=".6"/>${layers}
+    <path d="${ilm}" stroke="var(--ink)" stroke-width="2.2" fill="none"/>${extra}${rpe}</svg>`;
+}
+
+// 4. a gentle 3-D tilt under the pointer
+function initTilt(root = document) {
+  if (reduceMotion || !window.matchMedia("(hover: hover)").matches) return;
+  $$(".tilt", root).forEach((el) => {
+    if (el.dataset.tilt) return;
+    el.dataset.tilt = "1";
+    el.addEventListener("pointermove", (e) => {
+      const b = el.getBoundingClientRect();
+      const x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+      el.style.transform = `perspective(700px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg) translateY(-4px)`;
+    });
+    el.addEventListener("pointerleave", () => (el.style.transform = ""));
+  });
+}
+
+// 12. light / dark
+function initTheme() {
+  const btn = $("#theme-btn");
+  const sync = () => btn.setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+  sync();
+  btn.addEventListener("click", () => {
+    const dark = document.documentElement.dataset.theme !== "dark";
+    if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem("retinascan_theme", dark ? "dark" : "light"); } catch (_) { /* private mode */ }
+    sync();
+  });
+}
+
+const STAT_ICON = {
+  scans: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M5 14c3-3 5 1 7-1s4-3 7 0"/></svg>',
+  patients: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.7.1 4.6 1.8 5.3 4.6"/></svg>',
+  acc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  auc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M4 20c1-9 5-13 16-14"/></svg>',
+  speed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+};
+
 /* ======================= start ======================= */
 (async function main() {
   initDisclaimer();
+  initTheme();
+  initWaves();
+  initMascots();
   window.addEventListener("hashchange", route);
   initUpload();
   initGallery();
