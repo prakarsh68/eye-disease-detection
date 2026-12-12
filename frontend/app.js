@@ -12,7 +12,9 @@ const URGENCY = {
   routine: { icon: "◷", label: "Routine referral", note: "Arrange a routine eye specialist appointment." },
   none: { icon: "✓", label: "No referral suggested", note: "Keep having regular eye examinations." },
 };
-const PAGES = ["home", "analyse", "gallery", "results", "how", "about"];
+const PAGES = ["home", "analyse", "results"];
+// old links keep working: [page, element to scroll to]
+const ROUTES = { project: ["home", "project"], how: ["home", "project"], about: ["home", "about"], gallery: ["analyse", "gallery-section"] };
 const TARGET_SENS = 0.97;
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -49,19 +51,31 @@ function initDisclaimer() {
 
 function route() {
   const m = location.hash.match(/^#\/(\w+)/);
-  showPage(m && PAGES.includes(m[1]) ? m[1] : "home");
+  const key = m ? m[1] : "home";
+  if (ROUTES[key]) {
+    const [page, anchor] = ROUTES[key];
+    showPage(page, key === "project" ? "project" : page);
+    requestAnimationFrame(() => scrollToId(anchor));
+    return;
+  }
+  showPage(PAGES.includes(key) ? key : "home");
+}
+function scrollToId(id) {
+  const el = document.getElementById(id);
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 76, behavior: reduceMotion ? "auto" : "smooth" });
 }
 function go(page) {
   if (location.hash !== `#/${page}`) location.hash = `#/${page}`;
   else showPage(page);
 }
-function showPage(page) {
+function showPage(page, navKey = page) {
   const changed = state.page !== page;
   state.page = page;
   document.body.dataset.page = page;
   PAGES.forEach((p) => ($(`#page-${p}`).hidden = p !== page));
-  $$(".nav a").forEach((a) => (a.dataset.page === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  $$(".nav a").forEach((a) => (a.dataset.page === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (changed) window.scrollTo({ top: 0 });
+  if (changed) observeReveals();
   if (page === "results" && state.info) ensureTestPreds().then(renderExplorer).catch(explorerError);
   if (page === "home" && state.info) startClinic();
 }
@@ -114,12 +128,6 @@ function renderHome() {
       <div><span class="badge sm ${i.urgency_of_class[c]}">${u.icon} ${u.label}</span></div></div>`;
   }).join("");
 
-  const cl = m.case_level;
-  const caseMiss = cl.urgent.sensitivity < TARGET_SENS;
-  $("#duo-results-text").textContent = `${int(m.n_test_images)} test scans from ${m.n_test_patients} patients, used once. Urgent cases caught: ${pct(m.urgent.sensitivity)} of scans, ${pct(cl.urgent.sensitivity)} of cases${caseMiss ? ": the per-case figure is below our 97% target, and we show why." : "."}`;
-  $("#duo-data-text").textContent = d
-    ? `${int(d.duplicates.n_images_dropped_extra_copies)} duplicate copies and ${int(d.duplicates.n_images_dropped_label_conflict)} contradictory scans removed. The dataset's own split puts ${d.original_split_overlap.orig_test_patients_also_in_orig_train} of ${d.original_split_overlap.orig_test_patients} test patients in training too; ours keeps every patient in one split.`
-    : "Duplicates removed and every patient kept in one split.";
   observeReveals();
 }
 
@@ -295,6 +303,7 @@ const STEPS = ["Reading the image", "Cropping borders and resizing to 192 × 192
 
 async function analyse(fileOrBlob, name, trueLabel = null) {
   go("analyse");
+  if ($("#result").getBoundingClientRect().top < 60 || $("#result").getBoundingClientRect().top > window.innerHeight * 0.6) scrollToId("result");
   const run = ++state.runId;
   const box = $("#result");
   box.classList.remove("empty");
@@ -728,7 +737,7 @@ function renderCurves() {
   el.innerHTML = `<div class="curves-wrap"><div><div class="chart-title">Loss</div><div id="c-loss"></div>
       <div class="legend"><span><span class="line" style="border-color:var(--ink-3)"></span>training (augmented)</span><span><span class="line" style="border-color:var(--accent)"></span>validation${ema ? " (EMA weights)" : ""}</span></div></div>
     <div><div class="chart-title">Validation accuracy${ema ? " (EMA weights)" : ""}</div><div id="c-acc"></div>
-      <div class="legend"><span><span class="line" style="border-color:var(--accent)"></span>accuracy</span><span><span class="line" style="border-color:var(--navy)"></span>balanced accuracy</span></div></div></div>`;
+      <div class="legend"><span><span class="line" style="border-color:var(--accent)"></span>accuracy</span><span><span class="line" style="border-color:var(--series-2)"></span>balanced accuracy</span></div></div></div>`;
   const losses = h.flatMap((r) => [r.train_loss, r[vl]]);
   const lmax = Math.ceil(Math.max(...losses) * 10) / 10;
   lineChart($("#c-loss"), {
@@ -744,7 +753,7 @@ function renderCurves() {
     width: 320, height: 230, label: "Validation accuracy per epoch",
     xDomain: [ep[0], ep[ep.length - 1]], yDomain: [amin, 1], xTicks: xT, yTicks: [amin, (amin + 1) / 2, 1],
     xFmt: (v) => v, yFmt: (v) => pct(v, 0), xLabel: "epoch",
-    series: [{ xs: ep, ys: h.map((r) => r[va]), color: "var(--accent)" }, { xs: ep, ys: h.map((r) => r[vb]), color: "var(--navy)" }],
+    series: [{ xs: ep, ys: h.map((r) => r[va]), color: "var(--accent)" }, { xs: ep, ys: h.map((r) => r[vb]), color: "var(--series-2)" }],
     tip: (i) => `epoch ${ep[i]} · accuracy ${pct(h[i][va])} · balanced ${pct(h[i][vb])}`,
   });
 }
@@ -821,7 +830,7 @@ function renderExplorer() {
     <div>
       <div id="ex-chart"></div>
       <div class="legend"><span><span class="line" style="border-color:var(--accent)"></span>sensitivity (urgent ${unit} caught)</span>
-        <span><span class="line" style="border-color:var(--navy)"></span>specificity (non-urgent ${unit} not referred)</span>
+        <span><span class="line" style="border-color:var(--series-2)"></span>specificity (non-urgent ${unit} not referred)</span>
         <span><span class="dash"></span>97% sensitivity target</span><span><span class="line" style="border-color:var(--critical)"></span>threshold</span></div>
     </div>
     <div>
@@ -853,7 +862,7 @@ function renderExplorer() {
       width: 560, height: 270, label: "Sensitivity and specificity against the urgent threshold",
       xDomain: [0, 1], yDomain: [0, 1], xTicks: [0, 0.2, 0.4, 0.6, 0.8, 1], yTicks: [0, 0.25, 0.5, 0.75, 1],
       xFmt: (v) => v.toFixed(1), yFmt: (v) => pct(v, 0), xLabel: "threshold on P(CNV) + P(DME)",
-      series: [{ xs: grid, ys: curve.map((c) => c.sens), color: "var(--accent)" }, { xs: grid, ys: curve.map((c) => c.spec), color: "var(--navy)" }],
+      series: [{ xs: grid, ys: curve.map((c) => c.sens), color: "var(--accent)" }, { xs: grid, ys: curve.map((c) => c.spec), color: "var(--series-2)" }],
       hlines: [{ y: TARGET_SENS, color: "var(--ink-3)" }],
       vlines: [{ x: valThr, color: "var(--ink-3)", dash: "3 3", width: 1, label: "" }, { x: t, color: "var(--critical)", width: 2 }],
       tip: (k) => `threshold ${fmt(grid[k], 3)} · sensitivity ${pct(curve[k].sens)} · specificity ${pct(curve[k].spec)} · missed ${curve[k].fn}`,
@@ -905,20 +914,20 @@ async function openDrill(ti, pj) {
 function archSvg(info) {
   const w = info.model_kwargs?.width || 64, s = info.eval_size || 192;
   const boxes = [
-    { t: "Input", a: `1 × ${s}²`, h: 92, c: "#e9edf2", ink: "var(--ink)" },
+    { t: "Input", a: `1 × ${s}²`, h: 92, c: "#e9edf2", ink: "#14181f" },
     { t: "Stem", a: `3 conv · ${w} ch`, b: `${s / 2}²`, h: 84, c: "#cfe2f8" },
     { t: "Stage 1", a: `2 blocks · ${w}`, b: `${s / 2}²`, h: 84, c: "#a9cbf2" },
     { t: "Stage 2", a: `2 blocks · ${2 * w}`, b: `${s / 4}²`, h: 70, c: "#7fb1ea" },
     { t: "Stage 3", a: `2 blocks · ${4 * w}`, b: `${s / 8}²`, h: 56, c: "#4f93e2" },
     { t: "Stage 4", a: `2 blocks · ${8 * w}`, b: `${s / 16}²`, h: 44, c: "#257de0" },
     { t: "Pool", a: `avg · ${8 * w}`, h: 36, c: "#1757ac" },
-    { t: "Output", a: "4 classes", b: "softmax / T", h: 36, c: "#0b1f3a" },
+    { t: "Output", a: "4 classes", b: "softmax / T", h: 36, c: "#5b3fc4" },
   ];
   const bw = 92, gap = 22, W = boxes.length * bw + (boxes.length - 1) * gap, H = 150, mid = 62;
   let g = "";
   boxes.forEach((b, k) => {
     const x = k * (bw + gap), y = mid - b.h / 2;
-    const ink = b.ink || (k >= 4 ? "#fff" : "var(--ink)");
+    const ink = b.ink || (k >= 4 ? "#fff" : "#0b1f3a");
     g += `<rect x="${x}" y="${y}" width="${bw}" height="${b.h}" rx="9" fill="${b.c}"/>`;
     g += `<text x="${x + bw / 2}" y="${mid - 2}" text-anchor="middle" font-size="13" font-weight="700" fill="${ink}">${esc(b.t)}</text>`;
     g += `<text x="${x + bw / 2}" y="${mid + 14}" text-anchor="middle" font-size="10.5" fill="${ink}">${esc(b.a)}</text>`;
@@ -963,7 +972,7 @@ function renderPipeline() {
     const sp = (n) => (d.per_split || []).find((r) => r.split === n) || {};
     const tot = ["train", "val", "test"].reduce((a, n) => a + (sp(n).images || 0), 0) || 1;
     const ov = d.original_split_overlap;
-    const cols = { train: "var(--accent)", val: "var(--navy-2)", test: "var(--s3)" };
+    const cols = { train: "var(--s1)", val: "#64748b", test: "var(--s3)" };
     step("Split by patient, not by image",
       "Many patients have dozens of scans. If one patient's scans land in both training and test, the model can score well by recognising the patient instead of the disease.",
       `<div><div class="chart-title">Our split (every patient in exactly one part)</div>
@@ -1021,15 +1030,17 @@ function renderPipeline() {
      <div class="muted small">The heatmap comes from the network's last stage (${(i.eval_size || 192) / 16} × ${(i.eval_size || 192) / 16} cells), so it is coarse: it shows where the evidence is, not the exact outline of a lesion.</div>`);
 
   $("#pipeline").innerHTML = steps.map((s, k) => `
-    <li class="pipe-step"><span class="pipe-num">${k + 1}</span><div class="card">
+    <li class="pipe-step reveal"><span class="pipe-num">${k + 1}</span><div class="card">
       <h2>${esc(s.title)}</h2><p class="muted">${esc(s.lead)}</p>
       <div class="pipe-body ${s.one ? "one" : ""}">${s.body}</div></div></li>`).join("");
+  observeReveals();
 }
 
 /* ======================= about ======================= */
 function renderAbout() {
   const i = state.info;
   $("#about").innerHTML = `
+    <span class="kicker">About</span>
     <h2>The problem</h2>
     <p>Optical coherence tomography (OCT) shows the layers of the retina in cross-section. Two leading causes of vision loss are visible on it: <strong>age-related macular degeneration</strong> (early stage: drusen; advanced "wet" stage: choroidal neovascularisation, CNV) and <strong>diabetic macular edema</strong> (DME). CNV and DME need prompt specialist care, but reading scans takes trained specialists, who are scarce in many regions.</p>
     <p>RetinaScan shows how a CNN can <strong>triage</strong> a scan in seconds: class probabilities, an urgency level, and a heatmap of the regions that drove the prediction.</p>

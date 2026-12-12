@@ -80,7 +80,7 @@ Every folder in `models/` that holds a `model.pt` export is loaded, so the Phase
 | `GET /api/test_predictions?model=` | calibrated test-set probabilities (threshold explorer, confusion drill-down) |
 | `GET /api/scan?file=&w=` | an original scan from the local dataset folder (`w` > 0: thumbnail) |
 
-Pages: **Home** (live example), **Analyse** (progress steps; heatmap overlay, compare slider, all four classes; print / save PDF), **Test gallery**, **Results** (per scan / per case, threshold explorer, clickable confusion matrix, ROC, training curves), **How it works** (data cleaning, patient split, architecture, training, validation-only selection), **About**.
+Pages: **Home** (clinic scene with a live OCT monitor, the four categories, the project story from data to test, about and limitations), **Analyse** (progress steps; heatmap overlay, compare slider, all four classes; print / save PDF; test gallery), **Results** (per scan / per case, threshold explorer, clickable confusion matrix, ROC, training curves).
 
 Scan thumbnails in the Results drill-down and How it works need the dataset folder named in `data/data_report.json` (or `RETINASCAN_DATA_ROOT`); without it the app still runs and shows file names instead.
 
