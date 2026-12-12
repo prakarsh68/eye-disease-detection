@@ -80,7 +80,7 @@ Every folder in `models/` that holds a `model.pt` export is loaded, so the Phase
 | `GET /api/test_predictions?model=` | calibrated test-set probabilities (threshold explorer, confusion drill-down) |
 | `GET /api/scan?file=&w=` | an original scan from the local dataset folder (`w` > 0: thumbnail) |
 
-Pages: **Home** (clinic scene with a live OCT monitor, stats band, the four categories, the project story as an 8-step stepper), **Analyse** (tabs: single scan with progress steps, heatmap overlay, compare slider, all four classes, print / save PDF; test gallery), **Results** (per scan / per case; tabs: overview, threshold explorer, errors with clickable confusion matrix, training, model card). Light theme in baby pink and butter yellow (with a dark switch), the Nunito font (bundled in frontend/fonts, SIL Open Font License), a mascot eye, drawn diagrams of each condition and an urgency gauge on each result.
+Pages: **Home** (clinic scene with a live OCT monitor, stats band, the four categories, a condition explorer with a real scan and a diagram per condition), **Analyse** (tabs: single scan with progress steps, heatmap overlay, compare slider, all four classes, print / save PDF; test gallery), **Results** (per scan / per case; tabs: overview, threshold explorer, errors with clickable confusion matrix, training, model card). Light theme in baby pink and butter yellow (with a dark switch), the Nunito font (bundled in frontend/fonts, SIL Open Font License), a mascot eye, drawn diagrams of each condition and an urgency gauge on each result.
 
 Scan thumbnails in the Results drill-down and How it works need the dataset folder named in `data/data_report.json` (or `RETINASCAN_DATA_ROOT`); without it the app still runs and shows file names instead.
 

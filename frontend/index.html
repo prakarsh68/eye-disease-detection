@@ -36,14 +36,12 @@
         <a href="#/home" data-page="home"><span class="num">01</span>Home</a>
         <a href="#/analyse" data-page="analyse"><span class="num">02</span>Analyse</a>
         <a href="#/results" data-page="results"><span class="num">03</span>Results</a>
-        <a href="#/project" data-page="project"><span class="num">04</span>The project</a>
       </nav>
       <div class="top-right">
         <label class="model-pick" id="model-pick" hidden><span>Model</span>
           <select id="model-select"></select>
         </label>
         <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to dark theme" title="Light / dark"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
-        <span class="chip-research" title="Research and education only. Not a medical device: not for diagnosis or treatment."><i class="hazard-dot" aria-hidden="true"></i>Research only</span>
       </div>
     </div>
   </header>
@@ -137,9 +135,8 @@
             <p class="lead">A CNN trained from scratch reads an OCT scan, names the most likely of four conditions, flags how urgently a specialist is needed, and shows where it looked.</p>
             <div class="cta">
               <a class="btn primary lg" href="#/analyse">Analyse a scan →</a>
-              <a class="btn lg" href="#/project">How it was built</a>
+              <a class="btn lg" href="#/results">See the results</a>
             </div>
-            <p class="hero-note"><i class="hazard-dot" aria-hidden="true"></i>Research and education project · not a medical device</p>
           </div>
 
           <div class="monitor-wrap layer front" data-depth="1.4">
@@ -149,7 +146,7 @@
                 <div class="scr-scan" id="scr-scan">
                   <div class="scr-empty"><span class="spinner"></span>Loading test scans…</div>
                 </div>
-                <div class="scr-foot"><span id="scr-file">&nbsp;</span><span class="scr-research">research only · not for diagnosis</span></div>
+                <div class="scr-foot"><span id="scr-file">&nbsp;</span></div>
               </div>
             </div>
             <div class="stand"><div class="neck"></div><div class="foot"></div></div>
@@ -163,13 +160,9 @@
 
       <div class="wrap section">
         <div class="section-head reveal"><span class="label">Four categories</span><h2>What it recognises</h2></div>
-        <div class="cond-grid" id="home-conditions"></div>
+        <div class="cx reveal" id="home-conditions"></div>
       </div>
 
-      <div class="wrap section" id="project">
-        <div class="section-head reveal"><span class="label">The project</span><h2>How it was built, and why the numbers can be trusted</h2></div>
-        <div class="story reveal" id="story"></div>
-      </div>
 
     </section>
 
@@ -245,7 +238,6 @@
       <div class="subpanel" data-group="results" data-tab="overview">
         <p class="muted small" id="level-note"></p>
         <div id="stat-tiles" class="tiles"></div>
-        <div id="targets" class="targets"></div>
       </div>
 
       <div class="subpanel" data-group="results" data-tab="threshold" hidden>

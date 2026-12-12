@@ -14,7 +14,8 @@ const URGENCY = {
 };
 const PAGES = ["home", "analyse", "results"];
 // old links keep working: [page, element to scroll to]
-const ROUTES = { project: ["home", "project"], how: ["home", "project"], about: ["home", "project"], gallery: ["analyse", "tab:gallery"] };
+// "The project" page is hidden for now: its old links land on Home
+const ROUTES = { project: ["home", "page-home"], how: ["home", "page-home"], about: ["home", "page-home"], gallery: ["analyse", "tab:gallery"] };
 const TARGET_SENS = 0.97;
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -113,7 +114,6 @@ async function loadModel() {
   await loadSamples();
   renderHome();
   renderReport();
-  renderPipeline();
   route();
 }
 
@@ -126,20 +126,40 @@ function renderHome() {
   if (i.inference_ms_cpu) stats.push([i.inference_ms_cpu, "ms", "per scan on a laptop CPU", "speed"]);
   $("#home-stats").innerHTML = stats.map(([v, f, l, ic], k) => `<div class="stat reveal" style="--d:${k * 0.07}s"><span class="stat-ic" aria-hidden="true">${STAT_ICON[ic]}</span><div><div class="v" data-count="${v}" data-fmt="${f}">${COUNT_FMT[f](v)}</div><div class="l">${l}</div></div></div>`).join("");
 
+  // condition explorer: four tabs and one large panel (real scan, diagram, description)
   const ci = i.condition_info.classes;
-  $("#home-conditions").innerHTML = i.classes.map((c) => {
-    const u = URGENCY[i.urgency_of_class[c]];
-    const first = (ci[c].what_it_is || "").split(/(?<=\.)\s/)[0];
-    const sample = (state.samples || []).find((s) => s.label === c);
-    return `<div class="cond tilt reveal" tabindex="0" style="--c:${CLASS_COLOR[c]};--d:${i.classes.indexOf(c) * 0.08}s">
-      <div class="cond-media">${condArt(c)}${sample ? `<img src="${esc(sample.url)}" alt="A real test scan labelled ${esc(c)}" loading="lazy"><span class="hint">hover: real scan</span>` : ""}</div>
-      <h3>${esc(ci[c].display_name)}</h3><div class="full">${esc(ci[c].full_name)}</div>
-      <p>${esc(first)}</p>
-      <div><span class="badge sm ${i.urgency_of_class[c]}">${u.icon} ${u.label}</span></div></div>`;
-  }).join("");
-
+  $("#home-conditions").innerHTML = `
+    <div class="cx-tabs" role="tablist" aria-label="Conditions">${i.classes.map((c, k) => `
+      <button role="tab" data-c="${esc(c)}" aria-selected="${k === 0}" style="--c:${CLASS_COLOR[c]}">
+        <span class="cx-dot"></span><span class="cx-name">${esc(ci[c].display_name)}</span>
+        <span class="cx-u ${i.urgency_of_class[c]}">${URGENCY[i.urgency_of_class[c]].label}</span>
+      </button>`).join("")}
+    </div>
+    <div class="cx-panel" id="cx-panel" role="tabpanel"></div>`;
+  $$("#home-conditions .cx-tabs button").forEach((b) => b.addEventListener("click", () => showCondition(b.dataset.c)));
+  showCondition(i.classes[0]);
   observeReveals();
-  initTilt($("#home-conditions"));
+}
+
+function showCondition(c) {
+  const i = state.info, info = i.condition_info.classes[c], u = URGENCY[i.urgency_of_class[c]];
+  const sample = (state.samples || []).find((s) => s.label === c);
+  $$("#home-conditions .cx-tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.c === c)));
+  const panel = $("#cx-panel");
+  panel.style.setProperty("--c", CLASS_COLOR[c]);
+  panel.innerHTML = `
+    <figure class="cx-scan">${sample ? `<img src="${esc(sample.url)}" alt="A real test scan labelled ${esc(c)}">` : `<div class="noimg">No example scan</div>`}
+      <figcaption>A real OCT scan from the test set, labelled ${esc(info.display_name)}</figcaption></figure>
+    <div class="cx-body">
+      <div class="cx-head"><div><h3>${esc(info.display_name)}</h3><div class="full">${esc(info.full_name)}</div></div>
+        <span class="badge ${i.urgency_of_class[c]}">${u.icon} ${u.label}</span></div>
+      <p>${esc(info.what_it_is)}</p>
+      <div class="cx-art">${condArt(c)}</div>
+      <p class="cx-oct"><b>On OCT:</b> ${esc(info.what_it_looks_like_on_oct)}</p>
+      <button class="btn sm" id="cx-try">Analyse this scan →</button>
+    </div>`;
+  panel.classList.remove("swap"); void panel.offsetWidth; panel.classList.add("swap");
+  $("#cx-try").addEventListener("click", () => sample ? analyseSample(sample) : go("analyse"));
 }
 
 /* ---------- the clinic monitor: one unseen test scan per class, analysed live ---------- */
@@ -696,7 +716,7 @@ function renderReport() {
   // a point estimate just above a target is not evidence that the target is met.
   const t = [["accuracy", m.acc, 0.95, "acc"], ["balanced accuracy", m.balanced_acc, 0.93, "bal_acc"],
              ["urgent sensitivity", m.urgent.sensitivity, TARGET_SENS, "urgent_sensitivity"]];
-  $("#targets").innerHTML = `<span>Plan targets (${state.level === "case" ? "per case" : "per scan"}):</span>` + t.map(([n, v, x, k]) => {
+  if ($("#targets")) $("#targets").innerHTML = `<span>Plan targets (${state.level === "case" ? "per case" : "per scan"}):</span>` + t.map(([n, v, x, k]) => {
     const lo = ci[k] ? ci[k][0] : null;
     const note = v >= x && lo !== null && lo < x ? ` · CI lower end ${pct(lo)} is below the target` : "";
     return `<span class="target ${v >= x ? "met" : "not"}">${v >= x ? "✓ met" : "✗ not met"}: ${n} ${pct(v)} (target ≥ ${pct(x, 0)})${note}</span>`;
