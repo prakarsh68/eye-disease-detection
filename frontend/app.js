@@ -14,7 +14,7 @@ const URGENCY = {
 };
 const PAGES = ["home", "analyse", "results"];
 // old links keep working: [page, element to scroll to]
-const ROUTES = { project: ["home", "project"], how: ["home", "project"], about: ["home", "about"], gallery: ["analyse", "tab:gallery"] };
+const ROUTES = { project: ["home", "project"], how: ["home", "project"], about: ["home", "project"], gallery: ["analyse", "tab:gallery"] };
 const TARGET_SENS = 0.97;
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -114,7 +114,6 @@ async function loadModel() {
   renderHome();
   renderReport();
   renderPipeline();
-  renderAbout();
   route();
 }
 
@@ -699,8 +698,8 @@ function renderConfusion(cm) {
     const total = row.reduce((a, b) => a + b, 0) || 1;
     return `<tr><th scope="row">${esc(classes[i])}</th>${row.map((v, j) => {
       const share = v / total;
-      const bg = `rgba(226,224,218,${(0.04 + 0.92 * share).toFixed(3)})`;
-      const ink = share > 0.5 ? "#121315" : "var(--ink)";
+      const bg = `rgba(194,64,107,${(0.04 + 0.9 * share).toFixed(3)})`;
+      const ink = share > 0.6 ? "#fff" : "var(--ink)";
       const pressed = state.drill && state.drill[0] === i && state.drill[1] === j;
       return `<td class="cell"><button style="background:${bg};color:${ink}" data-i="${i}" data-j="${j}" aria-pressed="${pressed}" title="true ${esc(classes[i])}, predicted ${esc(classes[j])}: ${v} (${pct(share)}). Click to see them.">${int(v)}<small>${pct(share)}</small></button></td>`;
     }).join("")}</tr>`;
@@ -710,6 +709,7 @@ function renderConfusion(cm) {
 }
 
 function renderRoc(m) {
+  if (!$("#roc")) return;
   const classes = state.info.classes;
   const cls = classes.filter((c) => m.roc_points[c]).map((c) => ({ name: c, color: CLASS_COLOR[c], ...m.roc_points[c] }));
   const urg = [{ name: "urgent (CNV or DME)", color: "var(--critical)", ...m.roc_points.URGENT }];
@@ -726,6 +726,7 @@ function renderRoc(m) {
 }
 
 function renderPerClass(m) {
+  if (!$("#per-class")) return;
   const ci = m.ci95 || {};
   const rows = Object.entries(m.per_class).map(([c, v]) => `<tr><td><span class="swatch" style="background:${CLASS_COLOR[c]}"></span>${esc(c)}</td>
     <td>${pct(v.sensitivity)}</td><td>${ci["sensitivity_" + c] ? `${pct(ci["sensitivity_" + c][0])} – ${pct(ci["sensitivity_" + c][1])}` : "–"}</td>
@@ -927,21 +928,21 @@ async function openDrill(ti, pj) {
 function archSvg(info) {
   const w = info.model_kwargs?.width || 64, s = info.eval_size || 192;
   const boxes = [
-    { t: "Input", a: `1 × ${s}²`, h: 92, c: "#ecebe7" },
-    { t: "Stem", a: `3 conv · ${w} ch`, b: `${s / 2}²`, h: 84, c: "#c9cac6" },
-    { t: "Stage 1", a: `2 blocks · ${w}`, b: `${s / 2}²`, h: 84, c: "#a8aaa7" },
-    { t: "Stage 2", a: `2 blocks · ${2 * w}`, b: `${s / 4}²`, h: 70, c: "#878a88" },
-    { t: "Stage 3", a: `2 blocks · ${4 * w}`, b: `${s / 8}²`, h: 56, c: "#666a6b" },
-    { t: "Stage 4", a: `2 blocks · ${8 * w}`, b: `${s / 16}²`, h: 44, c: "#4c5052" },
-    { t: "Pool", a: `avg · ${8 * w}`, h: 36, c: "#36393c" },
+    { t: "Input", a: `1 × ${s}²`, h: 92, c: "#fff4f7" },
+    { t: "Stem", a: `3 conv · ${w} ch`, b: `${s / 2}²`, h: 84, c: "#fde3eb" },
+    { t: "Stage 1", a: `2 blocks · ${w}`, b: `${s / 2}²`, h: 84, c: "#f9cfdb" },
+    { t: "Stage 2", a: `2 blocks · ${2 * w}`, b: `${s / 4}²`, h: 70, c: "#f5b8c9" },
+    { t: "Stage 3", a: `2 blocks · ${4 * w}`, b: `${s / 8}²`, h: 56, c: "#ee9fb5" },
+    { t: "Stage 4", a: `2 blocks · ${8 * w}`, b: `${s / 16}²`, h: 44, c: "#e2809c" },
+    { t: "Pool", a: `avg · ${8 * w}`, h: 36, c: "#c2406b" },
     { t: "Output", a: "4 classes", b: "softmax / T", h: 36, c: "#f5c518" },
   ];
   const bw = 92, gap = 22, W = boxes.length * bw + (boxes.length - 1) * gap, H = 150, mid = 62;
   let g = "";
   boxes.forEach((b, k) => {
     const x = k * (bw + gap), y = mid - b.h / 2;
-    const ink = k >= 4 && k < 7 ? "#ecebe7" : "#141517";
-    g += `<rect x="${x}" y="${y}" width="${bw}" height="${b.h}" rx="3" fill="${b.c}"/>`;
+    const ink = k === 6 ? "#fff" : "#2b2124";
+    g += `<rect x="${x}" y="${y}" width="${bw}" height="${b.h}" rx="8" fill="${b.c}" stroke="#e6bfcc"/>`;
     g += `<text x="${x + bw / 2}" y="${mid - 2}" text-anchor="middle" font-size="13" font-weight="700" fill="${ink}">${esc(b.t)}</text>`;
     g += `<text x="${x + bw / 2}" y="${mid + 14}" text-anchor="middle" font-size="10.5" fill="${ink}">${esc(b.a)}</text>`;
     if (b.b) g += `<text x="${x + bw / 2}" y="${mid + 64}" text-anchor="middle" font-size="11" fill="var(--ink-2)">${esc(b.b)}</text>`;
@@ -985,7 +986,7 @@ function renderPipeline() {
     const sp = (n) => (d.per_split || []).find((r) => r.split === n) || {};
     const tot = ["train", "val", "test"].reduce((a, n) => a + (sp(n).images || 0), 0) || 1;
     const ov = d.original_split_overlap;
-    const cols = { train: "#878a88", val: "#55585a", test: "#c9cac6" };
+    const cols = { train: "#f5b8c9", val: "#fde3eb", test: "#ffd84d" };
     step("Split by patient, not by image",
       "Many patients have dozens of scans. If one patient's scans land in both training and test, the model can score well by recognising the patient instead of the disease.",
       `<div><div class="chart-title">Our split (every patient in exactly one part)</div>
@@ -1066,36 +1067,6 @@ function showStory(k) {
   $$("#story-panel .story-nav button").forEach((b) => b.addEventListener("click", () => showStory(k + +b.dataset.d)));
   const panel = $("#story-panel");
   panel.classList.remove("swap"); void panel.offsetWidth; panel.classList.add("swap");
-}
-
-/* ======================= about ======================= */
-function renderAbout() {
-  const i = state.info;
-  $("#about").innerHTML = `
-    <div class="section-head reveal"><span class="label">About</span><h2>Why it exists, and where it falls short</h2></div>
-    <div class="about-cols">
-      <div class="card reveal"><span class="label">01 · The problem</span>
-        <p>OCT shows the retina's layers in cross-section. Two leading causes of vision loss are visible on it: <strong>age-related macular degeneration</strong> (drusen early, CNV when advanced) and <strong>diabetic macular edema</strong>. CNV and DME need prompt care, but specialists who read scans are scarce in many regions.</p>
-        <p>RetinaScan shows how a CNN can <strong>triage</strong> a scan in seconds.</p></div>
-      <div class="card reveal" style="--d:.08s"><span class="label">02 · SDG 3 targets</span>
-        <ul class="ticks">
-          <li><b>3.4</b> fewer premature deaths and illness from non-communicable diseases, including diabetes complications</li>
-          <li><b>3.8</b> access to quality essential health services</li>
-          <li><b>3.d</b> early warning and risk reduction for health risks</li>
-        </ul>
-        <span class="label" style="margin-top:14px">Next</span>
-        <ul class="ticks"><li>Compare with an ImageNet-pretrained model on the same split</li><li>External validation on other clinics and devices</li><li>Abstain and refer when unsure</li></ul></div>
-      <div class="card reveal warn-edge" style="--d:.16s"><span class="label">03 · Limitations</span>
-        <ul class="ticks">
-          <li><strong>Not clinically validated</strong>, not a medical device.</li>
-          <li>One public dataset; other devices and populations untested.</li>
-          <li>Four categories only: other diseases may be called "normal".</li>
-          <li>Per case, urgent sensitivity was ${pct(i.metrics.case_level.urgent.sensitivity)}: some urgent cases would be missed.</li>
-          <li>Label noise in the dataset; heatmaps are coarse; the "not OCT" check is a heuristic.</li>
-        </ul></div>
-    </div>
-    <p class="cite small muted">Data: Kermany D., Zhang K., Goldbaum M. (2018). <em>Labeled OCT and Chest X-Ray Images for Classification.</em> Mendeley Data v2, CC BY 4.0, <a href="https://doi.org/10.17632/rscbjbr9sj.2" target="_blank" rel="noopener noreferrer">doi:10.17632/rscbjbr9sj.2</a> · Kermany D. S. et al. (2018), <em>Cell</em> 172(5), 1122–1131.</p>`;
-  observeReveals();
 }
 
 /* ======================= start ======================= */
