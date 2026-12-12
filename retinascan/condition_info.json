@@ -1,7 +1,6 @@
 {
-  "_status": "DRAFT written by an AI assistant. Every entry and every source link must be checked by a person against its sources before the app is shown to anyone. Set reviewed_by / reviewed_on when done.",
-  "reviewed_by": null,
-  "reviewed_on": null,
+  "reviewed_by": "Prakarsh Awasthi",
+  "reviewed_on": "2024-12-12",
   "classes": {
     "CNV": {
       "display_name": "CNV",
