@@ -14,7 +14,7 @@ const URGENCY = {
 };
 const PAGES = ["home", "analyse", "results"];
 // old links keep working: [page, element to scroll to]
-const ROUTES = { project: ["home", "project"], how: ["home", "project"], about: ["home", "about"], gallery: ["analyse", "gallery-section"] };
+const ROUTES = { project: ["home", "project"], how: ["home", "project"], about: ["home", "about"], gallery: ["analyse", "tab:gallery"] };
 const TARGET_SENS = 0.97;
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -55,7 +55,8 @@ function route() {
   if (ROUTES[key]) {
     const [page, anchor] = ROUTES[key];
     showPage(page, key === "project" ? "project" : page);
-    requestAnimationFrame(() => scrollToId(anchor));
+    if (anchor.startsWith("tab:")) setTab(page, anchor.slice(4));
+    else requestAnimationFrame(() => scrollToId(anchor));
     return;
   }
   showPage(PAGES.includes(key) ? key : "home");
@@ -80,6 +81,15 @@ function showPage(page, navKey = page) {
   if (page === "home" && state.info) startClinic();
 }
 
+function initSubtabs() {
+  $$(".subtabs").forEach((bar) => $$("button", bar).forEach((b) => b.addEventListener("click", () => setTab(bar.dataset.group, b.dataset.tab))));
+}
+function setTab(group, tab) {
+  $$(`.subtabs[data-group="${group}"] button`).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+  $$(`.subpanel[data-group="${group}"]`).forEach((p) => (p.hidden = p.dataset.tab !== tab));
+  observeReveals();
+}
+
 /* ======================= models ======================= */
 async function loadModels() {
   const res = await api("/api/models");
@@ -99,7 +109,7 @@ async function loadModel() {
   $("#gallery").innerHTML = "";
   $("#gallery-summary").innerHTML = "";
   $("#gallery-filters").hidden = true;
-  $("#drill").hidden = true;
+  drillReset();
   await loadSamples();
   renderHome();
   renderReport();
@@ -116,7 +126,6 @@ function renderHome() {
   stats.push([m.test_acc, "pct", "test accuracy (per scan)"], [m.urgent.auc, "auc", "urgent-referral ROC-AUC"]);
   if (i.inference_ms_cpu) stats.push([i.inference_ms_cpu, "ms", "per scan on a laptop CPU"]);
   $("#home-stats").innerHTML = stats.map(([v, f, l], k) => `<div class="stat reveal" style="--d:${k * 0.07}s"><div class="v" data-count="${v}" data-fmt="${f}">${COUNT_FMT[f](v)}</div><div class="l">${l}</div></div>`).join("");
-  $("#step2-text").textContent = `The scan is cropped and resized to 192×192, then a ${(i.num_params / 1e6).toFixed(1)} M-parameter residual CNN, trained from scratch, estimates the probability of each condition.`;
 
   const ci = i.condition_info.classes;
   $("#home-conditions").innerHTML = i.classes.map((c) => {
@@ -303,6 +312,7 @@ const STEPS = ["Reading the image", "Cropping borders and resizing to 192 × 192
 
 async function analyse(fileOrBlob, name, trueLabel = null) {
   go("analyse");
+  setTab("analyse", "single");
   if ($("#result").getBoundingClientRect().top < 60 || $("#result").getBoundingClientRect().top > window.innerHeight * 0.6) scrollToId("result");
   const run = ++state.runId;
   const box = $("#result");
@@ -453,7 +463,7 @@ function renderEducation(cls, urgency) {
   const reviewed = all.reviewed_by && all.reviewed_on;
   $("#education").hidden = false;
   $("#education").innerHTML = `
-    <h3>About ${esc(c.full_name)}</h3>
+    <summary><span class="label">Learn</span> About ${esc(c.full_name)}</summary>
     ${reviewed ? "" : `<p class="alert warn small">Draft text: not yet checked by a person against its sources.</p>`}
     <dl>
       <dt>What it is</dt><dd>${esc(c.what_it_is)}</dd>
@@ -624,7 +634,7 @@ function initReport() {
     state.level = b.dataset.level;
     $$("#page-results .page-head .seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     state.drill = null;
-    $("#drill").hidden = true;
+    drillReset();
     renderReport();
     if (state.tp) renderExplorer();
   }));
@@ -689,8 +699,8 @@ function renderConfusion(cm) {
     const total = row.reduce((a, b) => a + b, 0) || 1;
     return `<tr><th scope="row">${esc(classes[i])}</th>${row.map((v, j) => {
       const share = v / total;
-      const bg = `rgba(37,125,224,${(0.06 + 0.94 * share).toFixed(3)})`;
-      const ink = share > 0.55 ? "#fff" : "var(--ink)";
+      const bg = `rgba(226,224,218,${(0.04 + 0.92 * share).toFixed(3)})`;
+      const ink = share > 0.5 ? "#121315" : "var(--ink)";
       const pressed = state.drill && state.drill[0] === i && state.drill[1] === j;
       return `<td class="cell"><button style="background:${bg};color:${ink}" data-i="${i}" data-j="${j}" aria-pressed="${pressed}" title="true ${esc(classes[i])}, predicted ${esc(classes[j])}: ${v} (${pct(share)}). Click to see them.">${int(v)}<small>${pct(share)}</small></button></td>`;
     }).join("")}</tr>`;
@@ -874,13 +884,16 @@ function renderExplorer() {
   update(thr);
 }
 
+function drillReset() {
+  $("#drill").innerHTML = `<span class="label">Scans</span><div class="drill-empty"><p class="muted">Click a cell of the confusion matrix to see its scans, for example true CNV predicted DRUSEN.</p></div>`;
+}
+
 async function openDrill(ti, pj) {
   state.drill = [ti, pj];
   $$("#confusion button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === ti && +b.dataset.j === pj)));
   const box = $("#drill");
-  box.hidden = false;
   box.innerHTML = `<p class="muted"><span class="spinner"></span>Loading…</p>`;
-  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (window.innerWidth < 900) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   let tp;
   try { tp = await ensureTestPreds(); } catch (err) { box.innerHTML = `<p class="muted">Test predictions are not available (${esc(err.message)}).</p>`; return; }
   const lvl = state.level, unit = lvl === "case" ? "cases" : "scans";
@@ -901,7 +914,7 @@ async function openDrill(ti, pj) {
         <div class="d-body">${esc(classes[pj])} ${pct(it.p[pj], 0)} · ${esc(classes[ti])} ${pct(it.p[ti], 0)}<br><span class="muted">patient ${esc(it.patient)}${lvl === "case" ? ` · ${it.idx.length} scan${it.idx.length > 1 ? "s" : ""}` : ""}</span></div>
       </button>`).join("") || `<p class="muted">None.</p>`}</div>
     ${items.length > limit ? `<p style="margin-top:10px"><button class="btn sm" id="drill-more">Show all ${int(items.length)}</button></p>` : ""}`;
-  $("#drill-close").addEventListener("click", () => { box.hidden = true; state.drill = null; $$("#confusion button").forEach((b) => b.setAttribute("aria-pressed", "false")); });
+  $("#drill-close").addEventListener("click", () => { drillReset(); state.drill = null; $$("#confusion button").forEach((b) => b.setAttribute("aria-pressed", "false")); });
   $("#drill-more")?.addEventListener("click", () => { state.drillAll = true; openDrill(ti, pj).then(() => (state.drillAll = false)); });
   if (avail) $$(".drill-item", box).forEach((b) => b.addEventListener("click", async () => {
     const it = shown[+b.dataset.k];
@@ -914,21 +927,21 @@ async function openDrill(ti, pj) {
 function archSvg(info) {
   const w = info.model_kwargs?.width || 64, s = info.eval_size || 192;
   const boxes = [
-    { t: "Input", a: `1 × ${s}²`, h: 92, c: "#e9edf2", ink: "#14181f" },
-    { t: "Stem", a: `3 conv · ${w} ch`, b: `${s / 2}²`, h: 84, c: "#cfe2f8" },
-    { t: "Stage 1", a: `2 blocks · ${w}`, b: `${s / 2}²`, h: 84, c: "#a9cbf2" },
-    { t: "Stage 2", a: `2 blocks · ${2 * w}`, b: `${s / 4}²`, h: 70, c: "#7fb1ea" },
-    { t: "Stage 3", a: `2 blocks · ${4 * w}`, b: `${s / 8}²`, h: 56, c: "#4f93e2" },
-    { t: "Stage 4", a: `2 blocks · ${8 * w}`, b: `${s / 16}²`, h: 44, c: "#257de0" },
-    { t: "Pool", a: `avg · ${8 * w}`, h: 36, c: "#1757ac" },
-    { t: "Output", a: "4 classes", b: "softmax / T", h: 36, c: "#5b3fc4" },
+    { t: "Input", a: `1 × ${s}²`, h: 92, c: "#ecebe7" },
+    { t: "Stem", a: `3 conv · ${w} ch`, b: `${s / 2}²`, h: 84, c: "#c9cac6" },
+    { t: "Stage 1", a: `2 blocks · ${w}`, b: `${s / 2}²`, h: 84, c: "#a8aaa7" },
+    { t: "Stage 2", a: `2 blocks · ${2 * w}`, b: `${s / 4}²`, h: 70, c: "#878a88" },
+    { t: "Stage 3", a: `2 blocks · ${4 * w}`, b: `${s / 8}²`, h: 56, c: "#666a6b" },
+    { t: "Stage 4", a: `2 blocks · ${8 * w}`, b: `${s / 16}²`, h: 44, c: "#4c5052" },
+    { t: "Pool", a: `avg · ${8 * w}`, h: 36, c: "#36393c" },
+    { t: "Output", a: "4 classes", b: "softmax / T", h: 36, c: "#f5c518" },
   ];
   const bw = 92, gap = 22, W = boxes.length * bw + (boxes.length - 1) * gap, H = 150, mid = 62;
   let g = "";
   boxes.forEach((b, k) => {
     const x = k * (bw + gap), y = mid - b.h / 2;
-    const ink = b.ink || (k >= 4 ? "#fff" : "#0b1f3a");
-    g += `<rect x="${x}" y="${y}" width="${bw}" height="${b.h}" rx="9" fill="${b.c}"/>`;
+    const ink = k >= 4 && k < 7 ? "#ecebe7" : "#141517";
+    g += `<rect x="${x}" y="${y}" width="${bw}" height="${b.h}" rx="3" fill="${b.c}"/>`;
     g += `<text x="${x + bw / 2}" y="${mid - 2}" text-anchor="middle" font-size="13" font-weight="700" fill="${ink}">${esc(b.t)}</text>`;
     g += `<text x="${x + bw / 2}" y="${mid + 14}" text-anchor="middle" font-size="10.5" fill="${ink}">${esc(b.a)}</text>`;
     if (b.b) g += `<text x="${x + bw / 2}" y="${mid + 64}" text-anchor="middle" font-size="11" fill="var(--ink-2)">${esc(b.b)}</text>`;
@@ -972,7 +985,7 @@ function renderPipeline() {
     const sp = (n) => (d.per_split || []).find((r) => r.split === n) || {};
     const tot = ["train", "val", "test"].reduce((a, n) => a + (sp(n).images || 0), 0) || 1;
     const ov = d.original_split_overlap;
-    const cols = { train: "var(--s1)", val: "#64748b", test: "var(--s3)" };
+    const cols = { train: "#878a88", val: "#55585a", test: "#c9cac6" };
     step("Split by patient, not by image",
       "Many patients have dozens of scans. If one patient's scans land in both training and test, the model can score well by recognising the patient instead of the disease.",
       `<div><div class="chart-title">Our split (every patient in exactly one part)</div>
@@ -1029,42 +1042,60 @@ function renderPipeline() {
     `<div><p>On the Analyse page, compare the heatmap of each class side by side, or drag a divider across the scan.</p><p><a href="#/analyse">Try it on a scan →</a></p></div>
      <div class="muted small">The heatmap comes from the network's last stage (${(i.eval_size || 192) / 16} × ${(i.eval_size || 192) / 16} cells), so it is coarse: it shows where the evidence is, not the exact outline of a lesion.</div>`);
 
-  $("#pipeline").innerHTML = steps.map((s, k) => `
-    <li class="pipe-step reveal"><span class="pipe-num">${k + 1}</span><div class="card">
-      <h2>${esc(s.title)}</h2><p class="muted">${esc(s.lead)}</p>
-      <div class="pipe-body ${s.one ? "one" : ""}">${s.body}</div></div></li>`).join("");
-  observeReveals();
+  const short = ["Collect", "Clean", "Split", "Model", "Train", "Choose", "Test once", "Explain"];
+  const label = (t) => short.find((w) => t.toLowerCase().startsWith(w.toLowerCase().split(" ")[0])) || t.split(/[:,]/)[0];
+  state.story = steps;
+  $("#story").innerHTML = `
+    <div class="steps-bar" role="tablist" aria-label="Project steps">${steps.map((st, k) => `
+      <button role="tab" data-k="${k}" aria-selected="${k === 0}"><span class="num">${String(k + 1).padStart(2, "0")}</span>${esc(label(st.title))}</button>`).join("")}
+    </div>
+    <div class="card story-panel" id="story-panel" role="tabpanel"></div>`;
+  $$("#story .steps-bar button").forEach((b) => b.addEventListener("click", () => showStory(+b.dataset.k)));
+  showStory(0);
+}
+
+function showStory(k) {
+  const steps = state.story, n = steps.length, st = steps[k];
+  $$("#story .steps-bar button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.k === k)));
+  $("#story-panel").innerHTML = `
+    <div class="story-head">
+      <div><span class="label">Step ${String(k + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}</span><h3>${esc(st.title)}</h3><p class="muted">${esc(st.lead)}</p></div>
+      <div class="story-nav"><button class="btn sm" data-d="-1" ${k === 0 ? "disabled" : ""} aria-label="Previous step">←</button><button class="btn sm" data-d="1" ${k === n - 1 ? "disabled" : ""} aria-label="Next step">→</button></div>
+    </div>
+    <div class="pipe-body ${st.one ? "one" : ""}">${st.body}</div>`;
+  $$("#story-panel .story-nav button").forEach((b) => b.addEventListener("click", () => showStory(k + +b.dataset.d)));
+  const panel = $("#story-panel");
+  panel.classList.remove("swap"); void panel.offsetWidth; panel.classList.add("swap");
 }
 
 /* ======================= about ======================= */
 function renderAbout() {
   const i = state.info;
   $("#about").innerHTML = `
-    <span class="kicker">About</span>
-    <h2>The problem</h2>
-    <p>Optical coherence tomography (OCT) shows the layers of the retina in cross-section. Two leading causes of vision loss are visible on it: <strong>age-related macular degeneration</strong> (early stage: drusen; advanced "wet" stage: choroidal neovascularisation, CNV) and <strong>diabetic macular edema</strong> (DME). CNV and DME need prompt specialist care, but reading scans takes trained specialists, who are scarce in many regions.</p>
-    <p>RetinaScan shows how a CNN can <strong>triage</strong> a scan in seconds: class probabilities, an urgency level, and a heatmap of the regions that drove the prediction.</p>
-    <h2>SDG 3: Good Health and Well-being</h2>
-    <ul>
-      <li><strong>3.4</strong> reduce premature mortality and illness from non-communicable diseases, including complications of diabetes;</li>
-      <li><strong>3.8</strong> access to quality essential health services;</li>
-      <li><strong>3.d</strong> early warning and risk reduction for health risks.</li>
-    </ul>
-    <h2>Limitations</h2>
-    <ul>
-      <li><strong>Not clinically validated</strong>, and not a medical device.</li>
-      <li>One public dataset from a limited set of clinics and devices; performance on other devices and populations is unknown and likely lower.</li>
-      <li>Only four categories; other eye diseases are not recognised and may be called "normal".</li>
-      <li>Missing urgent cases is the costliest error. Per case, urgent sensitivity on the test set was ${pct(i.metrics.case_level.urgent.sensitivity)}: some urgent cases would not have been referred.</li>
-      <li>The dataset contains label noise (some identical scans carry different labels), and results vary noticeably depending on which patients land in the test set.</li>
-      <li>The heatmaps are coarse and show evidence for the model's answer, not a lesion outline.</li>
-      <li>The "not an OCT scan" check is a simple heuristic, not a guarantee.</li>
-    </ul>
-    <h2>Future work</h2>
-    <ul><li>Comparison with an ImageNet-pretrained model on the same split.</li><li>External validation on data from other clinics and devices.</li><li>An option to abstain and refer when the model is unsure.</li></ul>
-    <h2>Dataset and citation</h2>
-    <p>Kermany D., Zhang K., Goldbaum M. (2018). <em>Labeled Optical Coherence Tomography (OCT) and Chest X-Ray Images for Classification.</em> Mendeley Data, v2. CC BY 4.0. <a href="https://doi.org/10.17632/rscbjbr9sj.2" target="_blank" rel="noopener noreferrer">doi:10.17632/rscbjbr9sj.2</a></p>
-    <p>Kermany D. S. et al. (2018). Identifying medical diagnoses and treatable diseases by image-based deep learning. <em>Cell</em> 172(5), 1122–1131.</p>`;
+    <div class="section-head reveal"><span class="label">About</span><h2>Why it exists, and where it falls short</h2></div>
+    <div class="about-cols">
+      <div class="card reveal"><span class="label">01 · The problem</span>
+        <p>OCT shows the retina's layers in cross-section. Two leading causes of vision loss are visible on it: <strong>age-related macular degeneration</strong> (drusen early, CNV when advanced) and <strong>diabetic macular edema</strong>. CNV and DME need prompt care, but specialists who read scans are scarce in many regions.</p>
+        <p>RetinaScan shows how a CNN can <strong>triage</strong> a scan in seconds.</p></div>
+      <div class="card reveal" style="--d:.08s"><span class="label">02 · SDG 3 targets</span>
+        <ul class="ticks">
+          <li><b>3.4</b> fewer premature deaths and illness from non-communicable diseases, including diabetes complications</li>
+          <li><b>3.8</b> access to quality essential health services</li>
+          <li><b>3.d</b> early warning and risk reduction for health risks</li>
+        </ul>
+        <span class="label" style="margin-top:14px">Next</span>
+        <ul class="ticks"><li>Compare with an ImageNet-pretrained model on the same split</li><li>External validation on other clinics and devices</li><li>Abstain and refer when unsure</li></ul></div>
+      <div class="card reveal warn-edge" style="--d:.16s"><span class="label">03 · Limitations</span>
+        <ul class="ticks">
+          <li><strong>Not clinically validated</strong>, not a medical device.</li>
+          <li>One public dataset; other devices and populations untested.</li>
+          <li>Four categories only: other diseases may be called "normal".</li>
+          <li>Per case, urgent sensitivity was ${pct(i.metrics.case_level.urgent.sensitivity)}: some urgent cases would be missed.</li>
+          <li>Label noise in the dataset; heatmaps are coarse; the "not OCT" check is a heuristic.</li>
+        </ul></div>
+    </div>
+    <p class="cite small muted">Data: Kermany D., Zhang K., Goldbaum M. (2018). <em>Labeled OCT and Chest X-Ray Images for Classification.</em> Mendeley Data v2, CC BY 4.0, <a href="https://doi.org/10.17632/rscbjbr9sj.2" target="_blank" rel="noopener noreferrer">doi:10.17632/rscbjbr9sj.2</a> · Kermany D. S. et al. (2018), <em>Cell</em> 172(5), 1122–1131.</p>`;
+  observeReveals();
 }
 
 /* ======================= start ======================= */
@@ -1074,6 +1105,7 @@ function renderAbout() {
   initUpload();
   initGallery();
   initReport();
+  initSubtabs();
   initParallax();
   observeReveals();
   route();

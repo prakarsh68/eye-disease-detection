@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RetinaScan · retinal OCT triage (research and education only)</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 16C6 9 11 6 16 6s10 3 14 10c-4 7-9 10-14 10S6 23 2 16z' fill='%23257de0'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%230b1f3a'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231a1c1f'/%3E%3Cpath d='M4 16C7.5 10.5 11.5 8 16 8s8.5 2.5 12 8c-3.5 5.5-7.5 8-12 8s-8.5-2.5-12-8z' fill='none' stroke='%23ecebe7' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23f5c518'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <!-- First-visit disclaimer: must be accepted -->
   <div id="disclaimer" class="modal" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title" hidden>
     <div class="modal-card">
+      <div class="hazard" aria-hidden="true"></div>
       <h2 id="disclaimer-title">Before you start</h2>
       <p><strong>RetinaScan is a research and education project, not a medical device.</strong>
         It must not be used to diagnose or treat anyone, and its output is not medical advice.</p>
@@ -27,20 +27,20 @@
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="#/home" aria-label="RetinaScan home">
-        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16C6 9 11 6 16 6s10 3 14 10c-4 7-9 10-14 10S6 23 2 16z" fill="currentColor"/><circle cx="16" cy="16" r="6" fill="#fff"/><circle cx="16" cy="16" r="3" fill="#0b1f3a"/></svg>
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16C7.5 10.5 11.5 8 16 8s8.5 2.5 12 8c-3.5 5.5-7.5 8-12 8s-8.5-2.5-12-8z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3.5" fill="#f5c518"/></svg>
         <span>RetinaScan</span>
       </a>
       <nav class="nav" aria-label="Main">
-        <a href="#/home" data-page="home">Home</a>
-        <a href="#/analyse" data-page="analyse">Analyse</a>
-        <a href="#/results" data-page="results">Results</a>
-        <a href="#/project" data-page="project">The project</a>
+        <a href="#/home" data-page="home"><span class="num">01</span>Home</a>
+        <a href="#/analyse" data-page="analyse"><span class="num">02</span>Analyse</a>
+        <a href="#/results" data-page="results"><span class="num">03</span>Results</a>
+        <a href="#/project" data-page="project"><span class="num">04</span>The project</a>
       </nav>
       <div class="top-right">
         <label class="model-pick" id="model-pick" hidden><span>Model</span>
           <select id="model-select"></select>
         </label>
-        <span class="chip-research" title="Research and education only. Not a medical device: not for diagnosis or treatment.">⚠ Research only</span>
+        <span class="chip-research" title="Research and education only. Not a medical device: not for diagnosis or treatment."><i class="hazard-dot" aria-hidden="true"></i>Research only</span>
       </div>
     </div>
   </header>
@@ -53,44 +53,44 @@
         <div class="room" aria-hidden="true">
           <svg class="layer back" data-depth="0.4" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
             <defs>
-              <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1d33"/><stop offset="1" stop-color="#0a1628"/></linearGradient>
-              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2447"/><stop offset="0.7" stop-color="#1b3f6e"/><stop offset="1" stop-color="#3a5a86"/></linearGradient>
-              <radialGradient id="ceil" cx="0.5" cy="0" r="0.6"><stop offset="0" stop-color="#5d8fd0" stop-opacity="0.35"/><stop offset="1" stop-color="#5d8fd0" stop-opacity="0"/></radialGradient>
+              <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1f22"/><stop offset="1" stop-color="#151618"/></linearGradient>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24282d"/><stop offset="0.7" stop-color="#383d43"/><stop offset="1" stop-color="#56585a"/></linearGradient>
+              <radialGradient id="ceil" cx="0.5" cy="0" r="0.6"><stop offset="0" stop-color="#e8e4da" stop-opacity="0.12"/><stop offset="1" stop-color="#e8e4da" stop-opacity="0"/></radialGradient>
             </defs>
             <rect width="1600" height="900" fill="url(#wall)"/>
             <ellipse cx="1050" cy="0" rx="700" ry="320" fill="url(#ceil)"/>
-            <rect x="760" y="0" width="560" height="8" rx="4" fill="#9cc3f2" opacity="0.5"/>
+            <rect x="760" y="0" width="560" height="8" rx="4" fill="#e8e4da" opacity="0.5"/>
             <!-- window with city at night -->
             <g transform="translate(860 110)">
-              <rect width="600" height="420" rx="6" fill="#071223"/>
+              <rect width="600" height="420" rx="6" fill="#0f1011"/>
               <rect x="14" y="14" width="572" height="392" fill="url(#sky)"/>
-              <g fill="#0a1a30">
+              <g fill="#1a1b1d">
                 <rect x="14" y="250" width="70" height="156"/><rect x="90" y="200" width="60" height="206"/><rect x="156" y="280" width="90" height="126"/>
                 <rect x="252" y="170" width="54" height="236"/><rect x="312" y="240" width="80" height="166"/><rect x="398" y="215" width="64" height="191"/>
                 <rect x="468" y="290" width="58" height="116"/><rect x="530" y="230" width="56" height="176"/>
               </g>
-              <g class="lights" fill="#ffd58a">
+              <g class="lights" fill="#e3bd74">
                 <rect x="30" y="270" width="6" height="8"/><rect x="50" y="300" width="6" height="8"/><rect x="104" y="220" width="6" height="8" class="tw"/><rect x="124" y="260" width="6" height="8"/>
                 <rect x="104" y="320" width="6" height="8"/><rect x="176" y="300" width="6" height="8" class="tw2"/><rect x="210" y="330" width="6" height="8"/><rect x="266" y="190" width="6" height="8"/>
                 <rect x="284" y="250" width="6" height="8" class="tw"/><rect x="266" y="300" width="6" height="8"/><rect x="330" y="260" width="6" height="8"/><rect x="360" y="300" width="6" height="8" class="tw2"/>
                 <rect x="414" y="235" width="6" height="8"/><rect x="440" y="280" width="6" height="8"/><rect x="484" y="310" width="6" height="8" class="tw"/><rect x="548" y="250" width="6" height="8"/><rect x="560" y="300" width="6" height="8"/>
               </g>
-              <g stroke="#0b1a2e" stroke-width="6"><line x1="300" y1="14" x2="300" y2="406"/><line x1="14" y1="210" x2="586" y2="210"/></g>
+              <g stroke="#0f1011" stroke-width="6"><line x1="300" y1="14" x2="300" y2="406"/><line x1="14" y1="210" x2="586" y2="210"/></g>
               <g stroke="#ffffff" stroke-opacity="0.05" stroke-width="10">
                 <line x1="14" y1="40" x2="586" y2="40"/><line x1="14" y1="70" x2="586" y2="70"/><line x1="14" y1="100" x2="586" y2="100"/>
               </g>
-              <rect x="-10" y="406" width="620" height="16" rx="3" fill="#13243d"/>
+              <rect x="-10" y="406" width="620" height="16" rx="3" fill="#2a2c2f"/>
             </g>
             <!-- shelves with folders, far left, very dim -->
             <g opacity="0.55" transform="translate(70 170)">
-              <rect width="300" height="10" y="100" fill="#14263f"/><rect width="300" height="10" y="230" fill="#14263f"/>
-              <g fill="#173052"><rect x="20" y="30" width="22" height="70"/><rect x="46" y="38" width="22" height="62"/><rect x="72" y="26" width="22" height="74"/><rect x="140" y="44" width="40" height="56" rx="4"/>
+              <rect width="300" height="10" y="100" fill="#2a2c2f"/><rect width="300" height="10" y="230" fill="#2a2c2f"/>
+              <g fill="#303337"><rect x="20" y="30" width="22" height="70"/><rect x="46" y="38" width="22" height="62"/><rect x="72" y="26" width="22" height="74"/><rect x="140" y="44" width="40" height="56" rx="4"/>
                 <rect x="30" y="170" width="24" height="60"/><rect x="58" y="160" width="24" height="70"/><rect x="200" y="176" width="70" height="54" rx="6"/></g>
             </g>
             <!-- eye chart on the wall -->
             <g transform="translate(560 170)" opacity="0.5">
-              <rect width="120" height="170" rx="4" fill="#e9eef5" opacity="0.12"/>
-              <g fill="#cfe0f5" opacity="0.5" font-family="Georgia, serif" text-anchor="middle">
+              <rect width="120" height="170" rx="4" fill="#e8e4da" opacity="0.12"/>
+              <g fill="#d8d4ca" opacity="0.5" font-family="Georgia, serif" text-anchor="middle">
                 <text x="60" y="48" font-size="36">E</text><text x="60" y="82" font-size="20">F P</text><text x="60" y="106" font-size="14">T O Z</text><text x="60" y="126" font-size="10">L P E D</text><text x="60" y="142" font-size="8">P E C F D</text>
               </g>
             </g>
@@ -99,27 +99,27 @@
           <!-- OCT machine on the desk -->
           <svg class="layer mid device" data-depth="0.9" viewBox="0 0 300 340" aria-hidden="true">
             <defs>
-              <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe6ef"/><stop offset="1" stop-color="#aebccd"/></linearGradient>
-              <radialGradient id="lens" cx="0.4" cy="0.4" r="0.7"><stop offset="0" stop-color="#7fd0ff"/><stop offset="0.5" stop-color="#1d5fa8"/><stop offset="1" stop-color="#071a33"/></radialGradient>
+              <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d8d3"/><stop offset="1" stop-color="#a7a6a0"/></linearGradient>
+              <radialGradient id="lens" cx="0.4" cy="0.4" r="0.7"><stop offset="0" stop-color="#7fd0ff"/><stop offset="0.5" stop-color="#3b4a57"/><stop offset="1" stop-color="#121416"/></radialGradient>
             </defs>
-            <rect x="40" y="290" width="220" height="44" rx="10" fill="url(#body)"/>
-            <rect x="120" y="150" width="60" height="146" rx="8" fill="#c3cfdc"/>
+            <rect x="40" y="290" width="220" height="44" rx="4" fill="url(#body)"/><rect x="40" y="318" width="220" height="6" fill="#f5c518" opacity="0.85"/>
+            <rect x="120" y="150" width="60" height="146" rx="8" fill="#bdbcb6"/>
             <rect x="60" y="70" width="180" height="110" rx="22" fill="url(#body)"/>
-            <rect x="60" y="150" width="180" height="16" fill="#9fb0c4" opacity="0.6"/>
-            <circle cx="96" cy="125" r="28" fill="#0a1a30"/><circle cx="96" cy="125" r="20" fill="url(#lens)"/><circle class="lens-glow" cx="96" cy="125" r="20" fill="none" stroke="#7fd0ff" stroke-width="2"/>
+            <rect x="60" y="150" width="180" height="16" fill="#8f8e88" opacity="0.6"/>
+            <circle cx="96" cy="125" r="28" fill="#1a1b1d"/><circle cx="96" cy="125" r="20" fill="url(#lens)"/><circle class="lens-glow" cx="96" cy="125" r="20" fill="none" stroke="#c9d6e0" stroke-width="2"/>
             <circle cx="89" cy="118" r="5" fill="#fff" opacity="0.7"/>
-            <circle class="led" cx="222" cy="92" r="4.5" fill="#33e07a"/>
-            <rect x="150" y="96" width="60" height="6" rx="3" fill="#8fa3ba"/><rect x="150" y="110" width="40" height="6" rx="3" fill="#8fa3ba"/>
+            <circle class="led" cx="222" cy="92" r="4.5" fill="#3ccf6e"/>
+            <rect x="150" y="96" width="60" height="6" rx="3" fill="#7d7c77"/><rect x="150" y="110" width="40" height="6" rx="3" fill="#7d7c77"/>
             <!-- chin rest -->
-            <rect x="8" y="40" width="8" height="250" rx="4" fill="#b7c4d3"/><rect x="34" y="40" width="8" height="250" rx="4" fill="#b7c4d3"/>
-            <rect x="4" y="34" width="42" height="12" rx="6" fill="#cdd7e3"/><path d="M6 210 h38 v10 a19 12 0 0 1 -38 0z" fill="#e7edf4"/>
+            <rect x="8" y="40" width="8" height="250" rx="4" fill="#b0afa9"/><rect x="34" y="40" width="8" height="250" rx="4" fill="#b0afa9"/>
+            <rect x="4" y="34" width="42" height="12" rx="6" fill="#c9c8c2"/><path d="M6 210 h38 v10 a19 12 0 0 1 -38 0z" fill="#e2e1dc"/>
           </svg>
 
           <!-- desk lamp glow and plant, left -->
           <svg class="layer mid plant" data-depth="0.9" viewBox="0 0 200 260" aria-hidden="true">
             <ellipse cx="100" cy="250" rx="90" ry="10" fill="#000" opacity="0.35"/>
-            <path d="M70 200 h60 l-8 54 h-44z" fill="#2a3b55"/>
-            <g fill="#2f7a63"><path d="M100 200 C 60 160 50 110 70 70 C 85 120 95 150 100 200z"/><path d="M100 200 C 140 150 160 110 150 60 C 125 110 110 150 100 200z"/><path d="M100 200 C 95 140 100 90 112 40 C 120 100 112 150 100 200z" fill="#3b9474"/></g>
+            <path d="M70 200 h60 l-8 54 h-44z" fill="#3a3c3f"/>
+            <g fill="#4d5c45"><path d="M100 200 C 60 160 50 110 70 70 C 85 120 95 150 100 200z"/><path d="M100 200 C 140 150 160 110 150 60 C 125 110 110 150 100 200z"/><path d="M100 200 C 95 140 100 90 112 40 C 120 100 112 150 100 200z" fill="#5d6d52"/></g>
           </svg>
 
           <div class="desk"></div>
@@ -128,15 +128,14 @@
 
         <div class="clinic-inner">
           <div class="hero-text reveal">
-            <span class="eyebrow">SDG 3 · Good Health and Well-being</span>
-            <h1>Retinal OCT triage<br><span class="grad">in seconds.</span></h1>
-            <p class="lead">A convolutional neural network, designed and trained from scratch, reads an OCT scan of the retina,
-              names the most likely of four conditions, says how urgently an eye specialist is needed, and shows where it looked.</p>
+            <span class="label">SDG 3 · Good health and well-being</span>
+            <h1><span class="nb">Retinal OCT triage</span><br>in seconds.</h1>
+            <p class="lead">A CNN trained from scratch reads an OCT scan, names the most likely of four conditions, flags how urgently a specialist is needed, and shows where it looked.</p>
             <div class="cta">
-              <a class="btn primary lg" href="#/analyse">Analyse a scan</a>
-              <a class="btn ghost lg" href="#/project">How it was built</a>
+              <a class="btn primary lg" href="#/analyse">Analyse a scan →</a>
+              <a class="btn lg" href="#/project">How it was built</a>
             </div>
-            <p class="hero-note">⚠ Research and education project · not a medical device</p>
+            <p class="hero-note"><i class="hazard-dot" aria-hidden="true"></i>Research and education project · not a medical device</p>
           </div>
 
           <div class="monitor-wrap layer front" data-depth="1.4">
@@ -144,7 +143,7 @@
               <div class="screen">
                 <div class="scr-bar"><span><b>RetinaScan</b> · OCT B-scan</span><span class="scr-status" id="scr-status">starting…</span></div>
                 <div class="scr-scan" id="scr-scan">
-                  <div class="scr-empty"><span class="spinner light"></span>Loading test scans…</div>
+                  <div class="scr-empty"><span class="spinner"></span>Loading test scans…</div>
                 </div>
                 <div class="scr-foot"><span id="scr-file">&nbsp;</span><span class="scr-research">research only · not for diagnosis</span></div>
               </div>
@@ -154,78 +153,65 @@
         </div>
       </div>
 
-      <div class="home-body">
-        <div class="wrap">
-          <div class="stats" id="home-stats"></div>
-
-          <h2 class="section-title reveal">How triage works</h2>
-          <div class="steps3">
-            <div class="step3 reveal"><div class="step-num">1</div><h3>Upload a scan</h3><p>An OCT B-scan: a cross-section through the centre of the retina, as a PNG or JPEG.</p></div>
-            <div class="step3 reveal" style="--d:.1s"><div class="step-num">2</div><h3>The CNN reads it</h3><p id="step2-text">The scan is cropped and resized, then a residual CNN estimates the probability of each condition.</p></div>
-            <div class="step3 reveal" style="--d:.2s"><div class="step-num">3</div><h3>Triage and evidence</h3><p>An urgency level (urgent, routine, none) and a heatmap showing which regions drove the answer.</p></div>
-          </div>
-
-          <h2 class="section-title reveal">Four categories it recognises</h2>
-          <div class="cond-grid" id="home-conditions"></div>
-
-          <section id="project" class="project" aria-label="The project">
-            <div class="section-head reveal">
-              <span class="kicker">The project</span>
-              <h2>How it was built, and why the numbers can be trusted</h2>
-              <p class="muted">From 84 thousand raw scans to a triage tool, in eight steps.</p>
-            </div>
-            <ol class="pipeline" id="pipeline"></ol>
-          </section>
-
-          <section class="glass prose reveal" id="about" aria-label="About"></section>
-        </div>
+      <div class="band">
+        <div class="wrap"><div class="stats" id="home-stats"></div></div>
       </div>
+
+      <div class="wrap section">
+        <div class="section-head reveal"><span class="label">Four categories</span><h2>What it recognises</h2></div>
+        <div class="cond-grid" id="home-conditions"></div>
+      </div>
+
+      <div class="wrap section" id="project">
+        <div class="section-head reveal"><span class="label">The project</span><h2>How it was built, and why the numbers can be trusted</h2></div>
+        <div class="story reveal" id="story"></div>
+      </div>
+
+      <div class="wrap section" id="about"></div>
     </section>
 
     <!-- ANALYSE -->
     <section id="page-analyse" class="page wrap" aria-label="Analyse" hidden>
-      <div class="page-head no-print">
-        <h1>Analyse a scan</h1>
-        <p class="muted">Upload an OCT B-scan or pick an unseen test scan. Research and education only: not for diagnosis.</p>
+      <div class="page-head row no-print">
+        <div><span class="label">02 · Analyse</span><h1>Analyse a scan</h1></div>
+        <div class="subtabs" role="tablist" data-group="analyse">
+          <button role="tab" data-tab="single" aria-selected="true">Single scan</button>
+          <button role="tab" data-tab="gallery" aria-selected="false">Test gallery</button>
+        </div>
       </div>
       <div class="print-only print-head">
         <strong>RetinaScan result</strong> · research and education only · not a medical device: not for diagnosis or treatment
       </div>
-      <div class="analyse-grid">
-        <div class="col no-print">
-          <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload an OCT scan">
-            <div class="drop-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+      <div class="subpanel" data-group="analyse" data-tab="single">
+        <div class="analyse-grid">
+          <div class="col no-print">
+            <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload an OCT scan">
+              <div class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></div>
+              <p><strong>Drop an OCT B-scan here</strong></p>
+              <p class="muted small">or click to choose · paste with Ctrl+V · PNG / JPEG · max 15 MB</p>
+              <input id="file" type="file" accept="image/png,image/jpeg" hidden>
             </div>
-            <p><strong>Drop an OCT B-scan here</strong></p>
-            <p class="muted small">or click to choose a file · paste with Ctrl+V · PNG or JPEG up to 15 MB</p>
-            <input id="file" type="file" accept="image/png,image/jpeg" hidden>
+            <div class="card">
+              <div class="card-head"><span class="label">Unseen test scans</span><label class="check"><input type="checkbox" id="show-labels"> show labels</label></div>
+              <div id="sample-strip" class="sample-strip"></div>
+            </div>
           </div>
-          <div class="card">
-            <div class="card-head">
-              <h3>Or try an unseen test scan</h3>
-              <label class="check"><input type="checkbox" id="show-labels"> show true labels</label>
+          <div class="col">
+            <div id="result" class="card result empty">
+              <div class="empty-state">
+                <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><path d="M4 16C7.5 10.5 11.5 8 16 8s8.5 2.5 12 8c-3.5 5.5-7.5 8-12 8s-8.5-2.5-12-8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="16" cy="16" r="3.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                <p>Upload a scan or pick a test scan.</p>
+              </div>
             </div>
-            <div id="sample-strip" class="sample-strip"></div>
-          </div>
-        </div>
-        <div class="col">
-          <div id="result" class="card result empty">
-            <div class="empty-state">
-              <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><path d="M2 16C6 9 11 6 16 6s10 3 14 10c-4 7-9 10-14 10S6 23 2 16z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-              <p>Upload a scan or pick a test scan to see the model's triage.</p>
-            </div>
+            <details id="education" class="card education" hidden></details>
           </div>
         </div>
       </div>
-      <div id="education" class="card education" hidden></div>
 
-      <section class="card no-print" id="gallery-section" aria-label="Test gallery">
+      <div class="subpanel no-print" id="gallery-section" data-group="analyse" data-tab="gallery" hidden>
         <div class="card-head">
-          <div>
-            <h3>Test gallery: run the model on every unseen test scan above</h3>
-            <p class="muted small">Scans from test-set patients that the model never saw during training or model selection. Click a result to open it.</p>
-          </div>
+          <p class="muted">Scans from test-set patients the model never saw during training or selection. Click a result to open it.</p>
           <button id="run-gallery" class="btn primary">Run on all test scans</button>
         </div>
         <div id="gallery-summary" class="summary-row"></div>
@@ -234,59 +220,75 @@
           <label>Result <select id="f-result"><option value="">all</option><option value="correct">correct</option><option value="wrong">wrong</option><option value="uncertain">uncertain</option></select></label>
         </div>
         <div id="gallery" class="gallery"></div>
-      </section>
+      </div>
     </section>
-
 
     <!-- RESULTS -->
     <section id="page-results" class="page wrap" aria-label="Results" hidden>
       <div class="page-head row">
-        <div>
-          <h1 id="report-title">Results</h1>
-          <p class="muted" id="report-sub"></p>
-        </div>
+        <div><span class="label">03 · Results</span><h1 id="report-title">Results</h1><p class="muted small" id="report-sub"></p></div>
         <div class="seg" role="group" aria-label="Unit of analysis">
           <button data-level="image" aria-pressed="true">Per scan</button>
           <button data-level="case" aria-pressed="false">Per case</button>
         </div>
       </div>
-      <div class="card">
+      <div class="subtabs wide" role="tablist" data-group="results">
+        <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+        <button role="tab" data-tab="threshold" aria-selected="false">Threshold</button>
+        <button role="tab" data-tab="errors" aria-selected="false">Errors</button>
+        <button role="tab" data-tab="training" aria-selected="false">Training</button>
+        <button role="tab" data-tab="model" aria-selected="false">Model card</button>
+      </div>
+
+      <div class="subpanel" data-group="results" data-tab="overview">
         <p class="muted small" id="level-note"></p>
         <div id="stat-tiles" class="tiles"></div>
         <div id="targets" class="targets"></div>
+        <div class="report-grid">
+          <div class="card"><span class="label">ROC curves · hover for values</span><div id="roc"></div></div>
+          <div class="card"><span class="label">Per class</span><div id="per-class"></div></div>
+        </div>
       </div>
 
-      <div class="card" id="explorer-card">
-        <h3>Threshold explorer: missed urgent cases against false alarms</h3>
-        <p class="muted small">A scan is referred urgently when P(CNV) + P(DME) reaches the threshold. Lower it and fewer urgent cases are missed, but more people are referred who don't need it.</p>
-        <div id="explorer"><p class="muted"><span class="spinner"></span>Loading test predictions…</p></div>
+      <div class="subpanel" data-group="results" data-tab="threshold" hidden>
+        <div class="card" id="explorer-card">
+          <span class="label">Threshold explorer</span>
+          <p class="muted small">A scan is referred urgently when P(CNV) + P(DME) reaches the threshold. Lower it: fewer missed urgent cases, more unnecessary referrals.</p>
+          <div id="explorer"><p class="muted"><span class="spinner"></span>Loading test predictions…</p></div>
+        </div>
       </div>
 
-      <div class="report-grid">
-        <div class="card"><h3>Confusion matrix</h3><p class="muted small">Rows: true class. Click a cell to see those scans.</p><div id="confusion"></div></div>
-        <div class="card"><h3>ROC curves</h3><p class="muted small">Sensitivity against 1 − specificity. Hover for values.</p><div id="roc"></div></div>
+      <div class="subpanel" data-group="results" data-tab="errors" hidden>
+        <div class="errors-grid">
+          <div class="card"><span class="label">Confusion matrix</span><p class="muted small">Rows: true class. Click a cell to see those scans.</p><div id="confusion"></div></div>
+          <div class="card drill" id="drill"></div>
+        </div>
+        <div class="card"><span class="label">Most confident mistakes</span><p class="muted small">Test scans the model got wrong with the highest confidence. Some may carry wrong labels in the dataset.</p><img id="fig-mistakes" alt="Most confident mistakes" loading="lazy" class="wide"></div>
       </div>
-      <div class="card" id="drill" hidden></div>
-      <div class="card"><h3>Per class</h3><div id="per-class"></div></div>
-      <div class="report-grid">
-        <div class="card"><h3>Training curves</h3><p class="muted small">Per epoch. Hover for values.</p><div id="curves"></div></div>
-        <div class="card"><h3>Calibration</h3><p class="muted small">Reliability diagram on the test set, before and after temperature scaling.</p><img id="fig-calibration" alt="Reliability diagram" loading="lazy"></div>
+
+      <div class="subpanel" data-group="results" data-tab="training" hidden>
+        <div class="report-grid">
+          <div class="card"><span class="label">Training curves · per epoch</span><div id="curves"></div></div>
+          <div class="card"><span class="label">Calibration</span><p class="muted small">Reliability on the test set, before and after temperature scaling.</p><img id="fig-calibration" alt="Reliability diagram" loading="lazy"></div>
+        </div>
+        <div class="card"><span class="label">Grad-CAM on test scans</span><p class="muted small">Where the model looked, for random test scans of each class.</p><img id="fig-gradcam" alt="Grad-CAM grid" loading="lazy" class="wide"></div>
       </div>
-      <div class="card"><h3>Grad-CAM on test scans</h3><p class="muted small">Where the model looked, for random test scans of each class.</p><img id="fig-gradcam" alt="Grad-CAM grid" loading="lazy" class="wide"></div>
-      <div class="card"><h3>Most confident mistakes</h3><p class="muted small">Test scans the model got wrong with the highest confidence. Some may carry wrong labels in the dataset.</p><img id="fig-mistakes" alt="Most confident mistakes" loading="lazy" class="wide"></div>
-      <div class="report-grid">
-        <div class="card"><h3>Model card</h3><div id="model-card"></div></div>
-        <div class="card"><h3>External test (other clinics and devices)</h3><p>Not done yet. All results here come from one dataset (Kermany et al., 2018), split by patient. Performance on scans from other devices and populations is expected to be lower and is unknown.</p></div>
+
+      <div class="subpanel" data-group="results" data-tab="model" hidden>
+        <div class="report-grid">
+          <div class="card"><span class="label">Model card</span><div id="model-card"></div></div>
+          <div class="card"><span class="label">External test · other clinics and devices</span><p>Not done yet. All results here come from one dataset (Kermany et al., 2018), split by patient. Performance on scans from other devices and populations is expected to be lower and is unknown.</p></div>
+        </div>
       </div>
     </section>
-
 
   </main>
 
   <footer class="foot">
-    <div class="wrap">
-      <strong>RetinaScan</strong> · research and education project · <strong>not a medical device</strong>: not for diagnosis or treatment ·
-      data: Kermany et al. 2018 (CC BY 4.0)
+    <div class="wrap foot-inner">
+      <span><strong>RetinaScan</strong> · research and education project</span>
+      <span><i class="hazard-dot" aria-hidden="true"></i>Not a medical device: not for diagnosis or treatment</span>
+      <span>Data: Kermany et al. 2018 (CC BY 4.0)</span>
     </div>
   </footer>
 
