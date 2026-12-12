@@ -64,7 +64,7 @@ function route() {
 }
 function scrollToId(id) {
   const el = document.getElementById(id);
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 100, behavior: reduceMotion ? "auto" : "smooth" });
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: reduceMotion ? "auto" : "smooth" });
 }
 function go(page) {
   if (location.hash !== `#/${page}`) location.hash = `#/${page}`;
@@ -300,6 +300,21 @@ function initUpload() {
     if (item) analyse(item.getAsFile(), "pasted image");
   });
   $("#show-labels").addEventListener("change", renderSampleStrip);
+  $("#clear-sel").addEventListener("click", clearAnalysis);
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.page === "analyse" && state.last) clearAnalysis(); });
+}
+
+// back to the empty state: no selected scan, no result, no file
+function clearAnalysis() {
+  state.runId++;                 // a running analysis will not draw its result
+  state.last = null;
+  $("#file").value = "";
+  $$(".sample").forEach((x) => x.classList.remove("active"));
+  const box = $("#result");
+  box.classList.add("empty");
+  box.innerHTML = `<div class="empty-state" id="empty-state">${mascotSvg()}<p>Upload a scan or pick a test scan.</p></div>`;
+  $("#education").hidden = true;
+  $("#clear-sel").disabled = true;
 }
 
 async function loadSamples() {
@@ -342,6 +357,7 @@ async function analyse(fileOrBlob, name, trueLabel = null) {
   const box = $("#result");
   box.classList.remove("empty");
   $("#education").hidden = true;
+  $("#clear-sel").disabled = false;
   box.innerHTML = `<div class="progress-wrap">${mascotSvg("looking")}<h3>Analysing ${esc(name)}</h3>
     <ol class="progress">${STEPS.map((s) => `<li><span class="dot"></span>${esc(s)}</li>`).join("")}</ol></div>`;
   const items = $$(".progress li", box);
@@ -409,7 +425,7 @@ function renderResult() {
           <button data-view="compare" aria-pressed="${state.view === "compare"}">Compare</button>
           <button data-view="quad" aria-pressed="${state.view === "quad"}">All classes</button>
         </div>
-        <button class="btn sm" id="print-btn" title="Print or save this result as a PDF">⎙ Print / save PDF</button>
+        <div class="tile-actions"><button class="btn sm" id="print-btn" title="Print or save this result as a PDF">⎙ Print / save PDF</button><button class="btn sm ghost-x" id="clear-res" title="Clear this result (Esc)">✕ Clear</button></div>
       </div>
       <div id="viewer"></div>
       <p class="meta-line"><span>${esc(r.name)} · ${r.image_size[0]}×${r.image_size[1]} px · ${esc(info.model_name)} · ${fmt(r.latency_ms.total, 0)} ms (model ${fmt(r.latency_ms.model, 0)} ms)</span></p>
@@ -427,6 +443,7 @@ function renderResult() {
     renderViewer();
   }));
   $("#print-btn").addEventListener("click", () => window.print());
+  $("#clear-res").addEventListener("click", clearAnalysis);
   renderViewer();
   renderEducation(cls, r.urgency);
 }
