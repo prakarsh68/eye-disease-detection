@@ -10,8 +10,8 @@ Retinal disease triage from OCT B-scans with a CNN trained **from scratch** (CNV
 |---|---|---|
 | A1 | 1. Data: parsing, dedupe, patient-level split, 192 px cache | ✅ |
 | A1 | 2. ScratchResNet + GPU augmentation + training loop | ✅ (30 epochs, 52 min) |
-| A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ✅ code, ⏳ run |
-| A2 | 4. Web app (FastAPI + HTML/JS) | ⏳ |
+| A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ✅ (test: acc 96.0%, bal. acc 95.1%, urgent sens. 97.0%) |
+| A2 | 4. Web app (FastAPI + HTML/JS) | ✅ code, ⏳ check on real model |
 | B  | Pretrained ResNet-18 on the same split + comparison | after Phase A |
 
 ## Local setup (VS Code + NVIDIA GPU)
@@ -59,6 +59,25 @@ What it does:
 
 Phase B loads `data/splits.csv` and never re-splits.
 
+## Web app
+
+Needs the export in `models/scratch/` (made by `retinascan_evaluate.ipynb`, section 4).
+
+```
+uvicorn backend.app:app --port 8000
+```
+
+Then open http://127.0.0.1:8000. It runs on the CPU by default; set `RETINASCAN_DEVICE=cuda` to use the GPU.
+Every folder in `models/` that holds a `model.pt` export is loaded, so the Phase B model appears without code changes.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/models` | exported models |
+| `GET /api/info?model=` | metrics with CIs, confusion, ROC points, history, model card, condition texts |
+| `POST /api/predict` (file, optional `model`, `cam_class`) | probabilities, class, urgency, uncertain / not-OCT flags, Grad-CAM for every class, latency |
+| `GET /api/samples` | unseen test scans for the gallery |
+| `POST /api/predict_samples` | gallery results and accuracy |
+
 ## Tests
 
 ```
@@ -84,6 +103,8 @@ retinascan/gradcam.py     Grad-CAM, overlay, shortcut audit
 retinascan/export.py      export writer/loader (shared format for every model)
 retinascan/condition_info.json  educational text per class (DRAFT: needs human review)
 scripts/                  prepare_data.py, check_gpu.py
+backend/                  FastAPI app (service.py: model registry, prediction, checks)
+frontend/                 single page: index.html, app.js, style.css
 retinascan_train.ipynb    Phase A: data + training
 retinascan_evaluate.ipynb Phase A: validation selection, test (once), export
 data/raw/                 manual dataset download goes here (git-ignored)

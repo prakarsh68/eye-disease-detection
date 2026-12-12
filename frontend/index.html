@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RetinaScan: OCT triage demo (research and education only)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- First-visit disclaimer: must be accepted -->
+  <div id="disclaimer" class="modal" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title" hidden>
+    <div class="modal-card">
+      <h2 id="disclaimer-title">Before you start</h2>
+      <p><strong>RetinaScan is a research and education project, not a medical device.</strong>
+        It must not be used to diagnose or treat anyone, and its output is not medical advice.</p>
+      <ul>
+        <li>The model was trained on one public dataset from a few clinics and devices, and has not been clinically validated.</li>
+        <li>It only knows four categories (CNV, DME, drusen, normal) and makes mistakes, including missing urgent cases.</li>
+        <li>If you have concerns about your eyes, see an eye specialist.</li>
+      </ul>
+      <button id="accept" class="btn primary">I understand: research and education only</button>
+    </div>
+  </div>
+
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◉</span>
+      <div>
+        <h1>RetinaScan</h1>
+        <p class="sub">Retinal OCT triage with a CNN trained from scratch · SDG 3</p>
+      </div>
+    </div>
+    <label class="model-pick" id="model-pick" hidden>Model
+      <select id="model-select"></select>
+    </label>
+  </header>
+  <div class="banner" role="note">⚠ Research and education only. Not a medical device: not for diagnosis or treatment.</div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="analyse" aria-selected="true">Analyse</button>
+    <button role="tab" data-tab="gallery" aria-selected="false">Test gallery</button>
+    <button role="tab" data-tab="report" aria-selected="false">Model report</button>
+    <button role="tab" data-tab="about" aria-selected="false">About &amp; SDG 3</button>
+  </nav>
+
+  <main>
+    <!-- ANALYSE -->
+    <section id="tab-analyse" class="tab" role="tabpanel">
+      <div class="analyse-grid">
+        <div class="col">
+          <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload an OCT scan">
+            <div class="drop-inner">
+              <div class="drop-icon" aria-hidden="true">⇪</div>
+              <p><strong>Drop an OCT B-scan here</strong>, click to choose a file, or paste an image (Ctrl+V)</p>
+              <p class="muted">PNG or JPEG, up to 15 MB</p>
+            </div>
+            <input id="file" type="file" accept="image/png,image/jpeg" hidden>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Or try an unseen test scan</h3>
+              <label class="check"><input type="checkbox" id="show-labels"> show true labels</label>
+            </div>
+            <div id="sample-strip" class="sample-strip"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div id="result" class="card result empty">
+            <p class="muted">Upload a scan or pick a test scan to see the model's triage.</p>
+          </div>
+        </div>
+      </div>
+      <div id="education" class="card education" hidden></div>
+    </section>
+
+    <!-- GALLERY -->
+    <section id="tab-gallery" class="tab" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Unseen test scans</h3>
+            <p class="muted">Scans from test-set patients that the model never saw during training or model selection. Click a scan to analyse it.</p>
+          </div>
+          <button id="run-gallery" class="btn primary">Run the model on all test scans</button>
+        </div>
+        <div id="gallery-summary" class="summary-row"></div>
+        <div class="filters" id="gallery-filters" hidden>
+          <label>Class <select id="f-class"><option value="">all</option></select></label>
+          <label>Result <select id="f-result"><option value="">all</option><option value="correct">correct</option><option value="wrong">wrong</option><option value="uncertain">uncertain</option></select></label>
+        </div>
+        <div id="gallery" class="gallery"></div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="tab-report" class="tab" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 id="report-title">Model report</h3>
+            <p class="muted" id="report-sub"></p>
+          </div>
+          <div class="seg" role="group" aria-label="Unit of analysis">
+            <button data-level="image" aria-pressed="true">Per scan</button>
+            <button data-level="case" aria-pressed="false">Per case</button>
+          </div>
+        </div>
+        <p class="muted small" id="level-note"></p>
+        <div id="stat-tiles" class="tiles"></div>
+        <div id="targets" class="targets"></div>
+      </div>
+      <div class="report-grid">
+        <div class="card"><h3>Confusion matrix</h3><p class="muted small">Rows: true class. Cells: count and share of the row.</p><div id="confusion"></div></div>
+        <div class="card"><h3>ROC curves</h3><p class="muted small">Sensitivity against 1 − specificity. Hover for values.</p><div id="roc"></div></div>
+      </div>
+      <div class="card"><h3>Per class</h3><div id="per-class"></div></div>
+      <div class="report-grid">
+        <div class="card"><h3>Calibration</h3><p class="muted small">Reliability diagram on the test set, before and after temperature scaling.</p><img id="fig-calibration" alt="Reliability diagram" loading="lazy"></div>
+        <div class="card"><h3>Training curves</h3><p class="muted small">Training and validation over the epochs.</p><img id="fig-curves" alt="Training curves" loading="lazy"></div>
+      </div>
+      <div class="card"><h3>Grad-CAM on test scans</h3><p class="muted small">Where the model looked, for 4 random test scans per class.</p><img id="fig-gradcam" alt="Grad-CAM grid" loading="lazy" class="wide"></div>
+      <div class="card"><h3>Most confident mistakes</h3><p class="muted small">Test scans the model got wrong with the highest confidence. Some may carry wrong labels in the dataset.</p><img id="fig-mistakes" alt="Most confident mistakes" loading="lazy" class="wide"></div>
+      <div class="report-grid">
+        <div class="card"><h3>Model card</h3><div id="model-card"></div></div>
+        <div class="card"><h3>External test (other clinics/devices)</h3><p>Not done yet. All results above come from one dataset (Kermany et al., 2018), split by patient. Performance on scans from other devices and populations is expected to be lower and is unknown.</p></div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="tab-about" class="tab" role="tabpanel" hidden>
+      <div class="card prose" id="about"></div>
+    </section>
+  </main>
+
+  <footer class="foot">RetinaScan · research and education project · not a medical device · data: Kermany et al. 2018 (CC BY 4.0)</footer>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

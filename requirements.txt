@@ -9,3 +9,8 @@ matplotlib
 kagglehub
 ipykernel
 pytest
+# web app
+fastapi
+uvicorn
+python-multipart
+httpx
