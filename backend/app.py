@@ -7,21 +7,26 @@ then open http://127.0.0.1:8000
 Environment variables:
     RETINASCAN_MODELS_DIR   folder with exported models (default: models/)
     RETINASCAN_DEVICE       cpu (default) or cuda
+    RETINASCAN_DATA_REPORT  data report JSON (default: data/data_report.json)
+    RETINASCAN_DATA_ROOT    the OCT2017 folder (default: the one named in the data report);
+                            only needed to show test scans in the results drill-down
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
-from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
-from PIL import UnidentifiedImageError  # noqa: E402
+from PIL import Image, ImageOps, UnidentifiedImageError  # noqa: E402
 
 from retinascan import config as C  # noqa: E402
 
@@ -31,6 +36,7 @@ MAX_UPLOAD_BYTES = 15 * 2**20
 ALLOWED_FILES = {".png", ".jpg", ".jpeg"}
 MODELS_DIR = Path(os.environ.get("RETINASCAN_MODELS_DIR", C.MODELS_DIR))
 DEVICE = os.environ.get("RETINASCAN_DEVICE", "cpu")
+DATA_REPORT = Path(os.environ.get("RETINASCAN_DATA_REPORT", C.DATA_REPORT_JSON))
 FRONTEND = ROOT / "frontend"
 
 app = FastAPI(title="RetinaScan", description=C.DISCLAIMER)
@@ -58,15 +64,16 @@ def info(model: str | None = None):
     keep = ["arch", "model_name", "pretrained", "classes", "display_names", "urgency_of_class", "in_channels",
             "eval_size", "tta", "weights", "temperature", "urgent_threshold", "urgent_threshold_case", "crop_borders",
             "train_time_min", "inference_ms_cpu", "model_size_mb", "metrics", "confusion", "roc_points", "history",
-            "num_params", "epochs", "selection", "exported_at", "disclaimer"]
+            "num_params", "epochs", "selection", "exported_at", "disclaimer", "model_kwargs", "training_config",
+            "input_size", "store_size"]
     out = {k: r.get(k) for k in keep}
     out["key"] = lm.key
     out["figures"] = {name: f"/files/{lm.key}/{name}.png"
                       for name in ["curves", "confusion", "roc", "calibration", "gradcam_grid", "confident_mistakes"]
                       if (lm.folder / f"{name}.png").exists()}
     out["condition_info"] = S.condition_info()
-    report = C.DATA_REPORT_JSON
-    out["data_report"] = json.loads(report.read_text()) if report.exists() else None
+    out["data_report"] = _data_report()
+    out["dataset_available"] = _data_root() is not None
     out["uncertain_rule"] = {"confidence_below": S.UNCERTAIN_CONFIDENCE, "margin_below": S.UNCERTAIN_MARGIN}
     return JSONResponse(S.json_safe(out))
 
@@ -113,6 +120,63 @@ def files(model: str, path: str):
     if lm.folder.resolve() not in target.parents or target.suffix.lower() not in ALLOWED_FILES or not target.is_file():
         raise HTTPException(404, "not found")
     return FileResponse(target)
+
+
+def _data_report() -> dict | None:
+    return json.loads(DATA_REPORT.read_text()) if DATA_REPORT.exists() else None
+
+
+def _data_root() -> Path | None:
+    """The OCT2017 folder on this computer, if it is there (used for scan thumbnails)."""
+    root = os.environ.get("RETINASCAN_DATA_ROOT") or (_data_report() or {}).get("oct_root")
+    if root and Path(root).is_dir():
+        return Path(root).resolve()
+    return None
+
+
+@lru_cache(maxsize=8)
+def _test_predictions(folder: str, mtime: float) -> dict:
+    import pandas as pd
+
+    df = pd.read_csv(Path(folder) / "test_predictions.csv")
+    classes = C.CLASSES
+    return {
+        "classes": classes,
+        "file": df["file"].astype(str).str.replace("\\", "/", regex=False).tolist(),
+        "patient": df["patient_id"].astype(str).tolist(),
+        "true": [classes.index(c) for c in df["true_class"]],
+        "probs": df[[f"p_{c}" for c in classes]].round(4).values.tolist(),
+    }
+
+
+@app.get("/api/test_predictions")
+def test_predictions(model: str | None = None):
+    """Calibrated test-set probabilities of the export (for the threshold explorer and drill-down)."""
+    lm = _model(model)
+    path = lm.folder / "test_predictions.csv"
+    if not path.exists():
+        raise HTTPException(404, "this export has no test_predictions.csv")
+    return {"model": lm.key, **_test_predictions(str(lm.folder), path.stat().st_mtime)}
+
+
+@app.get("/api/scan")
+def scan(file: str, w: int = 0):
+    """An original scan from the local dataset folder; w > 0 returns a JPEG thumbnail that wide."""
+    root = _data_root()
+    if root is None:
+        raise HTTPException(404, "dataset folder not available on this computer")
+    target = (root / file).resolve()
+    if root not in target.parents or target.suffix.lower() not in ALLOWED_FILES or not target.is_file():
+        raise HTTPException(404, "not found")
+    headers = {"Cache-Control": "max-age=86400"}
+    if w <= 0:
+        return FileResponse(target, headers=headers)
+    im = ImageOps.exif_transpose(Image.open(target)).convert("L")
+    w = min(int(w), 640)
+    im.thumbnail((w, w * 4))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=82)
+    return Response(buf.getvalue(), media_type="image/jpeg", headers=headers)
 
 
 @app.get("/api/health")

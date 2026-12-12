@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RetinaScan: OCT triage demo (research and education only)</title>
+  <title>RetinaScan · retinal OCT triage (research and education only)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 16C6 9 11 6 16 6s10 3 14 10c-4 7-9 10-14 10S6 23 2 16z' fill='%23257de0'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%230b1f3a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,37 +24,98 @@
   </div>
 
   <header class="top">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">◉</span>
-      <div>
-        <h1>RetinaScan</h1>
-        <p class="sub">Retinal OCT triage with a CNN trained from scratch · SDG 3</p>
+    <div class="top-inner">
+      <a class="brand" href="#/home" aria-label="RetinaScan home">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16C6 9 11 6 16 6s10 3 14 10c-4 7-9 10-14 10S6 23 2 16z" fill="currentColor"/><circle cx="16" cy="16" r="6" fill="#fff"/><circle cx="16" cy="16" r="3" fill="#0b1f3a"/></svg>
+        <span>RetinaScan</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#/home" data-page="home">Home</a>
+        <a href="#/analyse" data-page="analyse">Analyse</a>
+        <a href="#/gallery" data-page="gallery">Test gallery</a>
+        <a href="#/results" data-page="results">Results</a>
+        <a href="#/how" data-page="how">How it works</a>
+        <a href="#/about" data-page="about">About</a>
+      </nav>
+      <div class="top-right">
+        <label class="model-pick" id="model-pick" hidden><span>Model</span>
+          <select id="model-select"></select>
+        </label>
+        <span class="chip-research" title="Research and education only. Not a medical device: not for diagnosis or treatment.">⚠ Research only</span>
       </div>
     </div>
-    <label class="model-pick" id="model-pick" hidden>Model
-      <select id="model-select"></select>
-    </label>
   </header>
-  <div class="banner" role="note">⚠ Research and education only. Not a medical device: not for diagnosis or treatment.</div>
-
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="analyse" aria-selected="true">Analyse</button>
-    <button role="tab" data-tab="gallery" aria-selected="false">Test gallery</button>
-    <button role="tab" data-tab="report" aria-selected="false">Model report</button>
-    <button role="tab" data-tab="about" aria-selected="false">About &amp; SDG 3</button>
-  </nav>
 
   <main>
-    <!-- ANALYSE -->
-    <section id="tab-analyse" class="tab" role="tabpanel">
-      <div class="analyse-grid">
-        <div class="col">
-          <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload an OCT scan">
-            <div class="drop-inner">
-              <div class="drop-icon" aria-hidden="true">⇪</div>
-              <p><strong>Drop an OCT B-scan here</strong>, click to choose a file, or paste an image (Ctrl+V)</p>
-              <p class="muted">PNG or JPEG, up to 15 MB</p>
+    <!-- HOME -->
+    <section id="page-home" class="page" aria-label="Home">
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="hero-text">
+            <span class="eyebrow">SDG 3 · Good Health and Well-being</span>
+            <h1>Retinal OCT triage<br>in seconds.</h1>
+            <p class="lead">A convolutional neural network, designed and trained from scratch, reads an OCT scan of the retina,
+              names the most likely of four conditions, says how urgently an eye specialist is needed, and shows where it looked.</p>
+            <div class="cta">
+              <a class="btn primary lg" href="#/analyse">Analyse a scan</a>
+              <a class="btn ghost lg" href="#/how">How it works</a>
             </div>
+            <p class="hero-note">Research and education project · not a medical device</p>
+          </div>
+          <figure class="hero-demo" id="hero-demo" aria-live="polite">
+            <div class="hero-scan" id="hero-scan"><div class="hero-placeholder"><span class="spinner light"></span>Loading a live example…</div></div>
+            <figcaption id="hero-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <div class="stats" id="home-stats"></div>
+
+        <h2 class="section-title">How triage works</h2>
+        <div class="steps3">
+          <div class="step3"><div class="step-num">1</div><h3>Upload a scan</h3><p>An OCT B-scan: a cross-section through the centre of the retina, as a PNG or JPEG.</p></div>
+          <div class="step3"><div class="step-num">2</div><h3>The CNN reads it</h3><p id="step2-text">The scan is cropped and resized, then a residual CNN estimates the probability of each condition.</p></div>
+          <div class="step3"><div class="step-num">3</div><h3>Triage and evidence</h3><p>An urgency level (urgent, routine, none) and a heatmap showing which regions drove the answer.</p></div>
+        </div>
+
+        <h2 class="section-title">Four categories it recognises</h2>
+        <div class="cond-grid" id="home-conditions"></div>
+
+        <div class="duo">
+          <a class="duo-card" href="#/results">
+            <span class="duo-kicker">Honest results</span>
+            <strong>Tested once, on patients it never saw</strong>
+            <span id="duo-results-text" class="muted"></span>
+            <span class="duo-link">See the results →</span>
+          </a>
+          <a class="duo-card" href="#/how">
+            <span class="duo-kicker">Trustworthy data</span>
+            <strong>Duplicates removed, split by patient</strong>
+            <span id="duo-data-text" class="muted"></span>
+            <span class="duo-link">How it was built →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALYSE -->
+    <section id="page-analyse" class="page wrap" aria-label="Analyse" hidden>
+      <div class="page-head no-print">
+        <h1>Analyse a scan</h1>
+        <p class="muted">Upload an OCT B-scan or pick an unseen test scan. Research and education only: not for diagnosis.</p>
+      </div>
+      <div class="print-only print-head">
+        <strong>RetinaScan result</strong> · research and education only · not a medical device: not for diagnosis or treatment
+      </div>
+      <div class="analyse-grid">
+        <div class="col no-print">
+          <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload an OCT scan">
+            <div class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <p><strong>Drop an OCT B-scan here</strong></p>
+            <p class="muted small">or click to choose a file · paste with Ctrl+V · PNG or JPEG up to 15 MB</p>
             <input id="file" type="file" accept="image/png,image/jpeg" hidden>
           </div>
           <div class="card">
@@ -66,7 +128,10 @@
         </div>
         <div class="col">
           <div id="result" class="card result empty">
-            <p class="muted">Upload a scan or pick a test scan to see the model's triage.</p>
+            <div class="empty-state">
+              <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><path d="M2 16C6 9 11 6 16 6s10 3 14 10c-4 7-9 10-14 10S6 23 2 16z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <p>Upload a scan or pick a test scan to see the model's triage.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -74,65 +139,85 @@
     </section>
 
     <!-- GALLERY -->
-    <section id="tab-gallery" class="tab" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h3>Unseen test scans</h3>
-            <p class="muted">Scans from test-set patients that the model never saw during training or model selection. Click a scan to analyse it.</p>
-          </div>
-          <button id="run-gallery" class="btn primary">Run the model on all test scans</button>
+    <section id="page-gallery" class="page wrap" aria-label="Test gallery" hidden>
+      <div class="page-head row">
+        <div>
+          <h1>Test gallery</h1>
+          <p class="muted">Scans from test-set patients that the model never saw during training or model selection. Click a scan to analyse it.</p>
         </div>
-        <div id="gallery-summary" class="summary-row"></div>
-        <div class="filters" id="gallery-filters" hidden>
-          <label>Class <select id="f-class"><option value="">all</option></select></label>
-          <label>Result <select id="f-result"><option value="">all</option><option value="correct">correct</option><option value="wrong">wrong</option><option value="uncertain">uncertain</option></select></label>
-        </div>
-        <div id="gallery" class="gallery"></div>
+        <button id="run-gallery" class="btn primary">Run the model on all gallery scans</button>
       </div>
+      <div id="gallery-summary" class="summary-row"></div>
+      <div class="filters" id="gallery-filters" hidden>
+        <label>Class <select id="f-class"><option value="">all</option></select></label>
+        <label>Result <select id="f-result"><option value="">all</option><option value="correct">correct</option><option value="wrong">wrong</option><option value="uncertain">uncertain</option></select></label>
+      </div>
+      <div id="gallery" class="gallery"></div>
     </section>
 
-    <!-- REPORT -->
-    <section id="tab-report" class="tab" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h3 id="report-title">Model report</h3>
-            <p class="muted" id="report-sub"></p>
-          </div>
-          <div class="seg" role="group" aria-label="Unit of analysis">
-            <button data-level="image" aria-pressed="true">Per scan</button>
-            <button data-level="case" aria-pressed="false">Per case</button>
-          </div>
+    <!-- RESULTS -->
+    <section id="page-results" class="page wrap" aria-label="Results" hidden>
+      <div class="page-head row">
+        <div>
+          <h1 id="report-title">Results</h1>
+          <p class="muted" id="report-sub"></p>
         </div>
+        <div class="seg" role="group" aria-label="Unit of analysis">
+          <button data-level="image" aria-pressed="true">Per scan</button>
+          <button data-level="case" aria-pressed="false">Per case</button>
+        </div>
+      </div>
+      <div class="card">
         <p class="muted small" id="level-note"></p>
         <div id="stat-tiles" class="tiles"></div>
         <div id="targets" class="targets"></div>
       </div>
+
+      <div class="card" id="explorer-card">
+        <h3>Threshold explorer: missed urgent cases against false alarms</h3>
+        <p class="muted small">A scan is referred urgently when P(CNV) + P(DME) reaches the threshold. Lower it and fewer urgent cases are missed, but more people are referred who don't need it.</p>
+        <div id="explorer"><p class="muted"><span class="spinner"></span>Loading test predictions…</p></div>
+      </div>
+
       <div class="report-grid">
-        <div class="card"><h3>Confusion matrix</h3><p class="muted small">Rows: true class. Cells: count and share of the row.</p><div id="confusion"></div></div>
+        <div class="card"><h3>Confusion matrix</h3><p class="muted small">Rows: true class. Click a cell to see those scans.</p><div id="confusion"></div></div>
         <div class="card"><h3>ROC curves</h3><p class="muted small">Sensitivity against 1 − specificity. Hover for values.</p><div id="roc"></div></div>
       </div>
+      <div class="card" id="drill" hidden></div>
       <div class="card"><h3>Per class</h3><div id="per-class"></div></div>
       <div class="report-grid">
+        <div class="card"><h3>Training curves</h3><p class="muted small">Per epoch. Hover for values.</p><div id="curves"></div></div>
         <div class="card"><h3>Calibration</h3><p class="muted small">Reliability diagram on the test set, before and after temperature scaling.</p><img id="fig-calibration" alt="Reliability diagram" loading="lazy"></div>
-        <div class="card"><h3>Training curves</h3><p class="muted small">Training and validation over the epochs.</p><img id="fig-curves" alt="Training curves" loading="lazy"></div>
       </div>
-      <div class="card"><h3>Grad-CAM on test scans</h3><p class="muted small">Where the model looked, for 4 random test scans per class.</p><img id="fig-gradcam" alt="Grad-CAM grid" loading="lazy" class="wide"></div>
+      <div class="card"><h3>Grad-CAM on test scans</h3><p class="muted small">Where the model looked, for random test scans of each class.</p><img id="fig-gradcam" alt="Grad-CAM grid" loading="lazy" class="wide"></div>
       <div class="card"><h3>Most confident mistakes</h3><p class="muted small">Test scans the model got wrong with the highest confidence. Some may carry wrong labels in the dataset.</p><img id="fig-mistakes" alt="Most confident mistakes" loading="lazy" class="wide"></div>
       <div class="report-grid">
         <div class="card"><h3>Model card</h3><div id="model-card"></div></div>
-        <div class="card"><h3>External test (other clinics/devices)</h3><p>Not done yet. All results above come from one dataset (Kermany et al., 2018), split by patient. Performance on scans from other devices and populations is expected to be lower and is unknown.</p></div>
+        <div class="card"><h3>External test (other clinics and devices)</h3><p>Not done yet. All results here come from one dataset (Kermany et al., 2018), split by patient. Performance on scans from other devices and populations is expected to be lower and is unknown.</p></div>
       </div>
     </section>
 
+    <!-- HOW IT WORKS -->
+    <section id="page-how" class="page wrap" aria-label="How it works" hidden>
+      <div class="page-head">
+        <h1>How it was built</h1>
+        <p class="muted">From 84 thousand raw scans to a triage tool, and why the numbers can be trusted.</p>
+      </div>
+      <ol class="pipeline" id="pipeline"></ol>
+    </section>
+
     <!-- ABOUT -->
-    <section id="tab-about" class="tab" role="tabpanel" hidden>
+    <section id="page-about" class="page wrap" aria-label="About" hidden>
       <div class="card prose" id="about"></div>
     </section>
   </main>
 
-  <footer class="foot">RetinaScan · research and education project · not a medical device · data: Kermany et al. 2018 (CC BY 4.0)</footer>
+  <footer class="foot">
+    <div class="wrap">
+      <strong>RetinaScan</strong> · research and education project · <strong>not a medical device</strong>: not for diagnosis or treatment ·
+      data: Kermany et al. 2018 (CC BY 4.0)
+    </div>
+  </footer>
 
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
   <script src="app.js"></script>

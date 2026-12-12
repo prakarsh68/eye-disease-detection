@@ -77,6 +77,12 @@ Every folder in `models/` that holds a `model.pt` export is loaded, so the Phase
 | `POST /api/predict` (file, optional `model`, `cam_class`) | probabilities, class, urgency, uncertain / not-OCT flags, Grad-CAM for every class, latency |
 | `GET /api/samples` | unseen test scans for the gallery |
 | `POST /api/predict_samples` | gallery results and accuracy |
+| `GET /api/test_predictions?model=` | calibrated test-set probabilities (threshold explorer, confusion drill-down) |
+| `GET /api/scan?file=&w=` | an original scan from the local dataset folder (`w` > 0: thumbnail) |
+
+Pages: **Home** (live example), **Analyse** (progress steps; heatmap overlay, compare slider, all four classes; print / save PDF), **Test gallery**, **Results** (per scan / per case, threshold explorer, clickable confusion matrix, ROC, training curves), **How it works** (data cleaning, patient split, architecture, training, validation-only selection), **About**.
+
+Scan thumbnails in the Results drill-down and How it works need the dataset folder named in `data/data_report.json` (or `RETINASCAN_DATA_ROOT`); without it the app still runs and shows file names instead.
 
 ## Tests
 

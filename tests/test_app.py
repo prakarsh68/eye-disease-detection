@@ -37,6 +37,8 @@ def client(tmp_path_factory):
                  oct_root=D.find_oct_root(tmp), figures={"roc": E.plot_roc(m["image"])},
                  samples_per_class=2, make_zip=False)
     os.environ["RETINASCAN_MODELS_DIR"] = str(tmp / "models")
+    os.environ["RETINASCAN_DATA_ROOT"] = str(D.find_oct_root(tmp))
+    os.environ["RETINASCAN_DATA_REPORT"] = str(tmp / "no_report.json")
     import backend.app as appmod
     appmod = importlib.reload(appmod)
     from fastapi.testclient import TestClient
@@ -112,3 +114,21 @@ def test_predict_samples_matches_single(client):
     single = c.post("/api/predict", files={"file": ("s.jpeg", data, "image/jpeg")}).json()
     for k in single["probabilities"]:
         assert abs(single["probabilities"][k] - first["probabilities"][k]) < 1e-4
+
+
+def test_test_predictions_and_scan(client):
+    c, _ = client
+    tp = c.get("/api/test_predictions").json()
+    n = len(tp["file"])
+    assert n > 0 and len(tp["probs"]) == n == len(tp["true"]) == len(tp["patient"])
+    assert abs(sum(tp["probs"][0]) - 1) < 1e-3
+    f = tp["file"][0]
+    full = c.get("/api/scan", params={"file": f})
+    assert full.status_code == 200
+    thumb = c.get("/api/scan", params={"file": f, "w": 64})
+    assert thumb.status_code == 200 and thumb.headers["content-type"] == "image/jpeg"
+    assert Image.open(io.BytesIO(thumb.content)).size[0] <= 64
+    assert c.get("/api/scan", params={"file": "../../etc/passwd"}).status_code == 404
+    assert c.get("/api/scan", params={"file": "nope.jpeg"}).status_code == 404
+    info = c.get("/api/info").json()
+    assert info["dataset_available"] is True and info["model_kwargs"]["width"] == 8
