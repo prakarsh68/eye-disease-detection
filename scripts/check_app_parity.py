@@ -57,10 +57,14 @@ if ambiguous:
     print(f"note: {ambiguous} gallery file name(s) occur more than once in the test set; "
           "compared with the closest same-named row")
 print(f"same predicted class: {same_class}/{app['n']} | largest probability difference: {worst:.2e}")
-ok = same_class == app["n"] and worst < 1e-3
+# The notebook ran on the GPU in bfloat16 (about 3 significant digits); the app runs
+# in float32. Differences of a few thousandths are rounding, not a different model.
+TOL = 0.01
+ok = same_class == app["n"] and worst < TOL
+print(f"(tolerance {TOL}: the notebook used bfloat16 on the GPU, the app uses float32)")
 print("PARITY OK: the app reproduces the notebook" if ok else "PARITY FAILED: the app and the notebook disagree")
 if not ok:
     for f, lab, pa, pn, d in rows:
-        if pa != pn or d >= 1e-3:
+        if pa != pn or d >= TOL:
             print(f"  {f}: true {lab}, app {pa}, notebook {pn}, max diff {d:.4f}")
 sys.exit(0 if ok else 1)
