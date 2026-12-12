@@ -48,53 +48,141 @@
 
   <main>
     <!-- HOME -->
-    <section id="page-home" class="page" aria-label="Home">
-      <div class="hero">
-        <div class="hero-inner">
-          <div class="hero-text">
+    <section id="page-home" class="page home" aria-label="Home">
+      <div class="clinic" id="clinic">
+        <!-- background: the consulting room (decorative) -->
+        <div class="room" aria-hidden="true">
+          <svg class="layer back" data-depth="0.4" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+            <defs>
+              <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1d33"/><stop offset="1" stop-color="#0a1628"/></linearGradient>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2447"/><stop offset="0.7" stop-color="#1b3f6e"/><stop offset="1" stop-color="#3a5a86"/></linearGradient>
+              <radialGradient id="ceil" cx="0.5" cy="0" r="0.6"><stop offset="0" stop-color="#5d8fd0" stop-opacity="0.35"/><stop offset="1" stop-color="#5d8fd0" stop-opacity="0"/></radialGradient>
+            </defs>
+            <rect width="1600" height="900" fill="url(#wall)"/>
+            <ellipse cx="1050" cy="0" rx="700" ry="320" fill="url(#ceil)"/>
+            <rect x="760" y="0" width="560" height="8" rx="4" fill="#9cc3f2" opacity="0.5"/>
+            <!-- window with city at night -->
+            <g transform="translate(860 110)">
+              <rect width="600" height="420" rx="6" fill="#071223"/>
+              <rect x="14" y="14" width="572" height="392" fill="url(#sky)"/>
+              <g fill="#0a1a30">
+                <rect x="14" y="250" width="70" height="156"/><rect x="90" y="200" width="60" height="206"/><rect x="156" y="280" width="90" height="126"/>
+                <rect x="252" y="170" width="54" height="236"/><rect x="312" y="240" width="80" height="166"/><rect x="398" y="215" width="64" height="191"/>
+                <rect x="468" y="290" width="58" height="116"/><rect x="530" y="230" width="56" height="176"/>
+              </g>
+              <g class="lights" fill="#ffd58a">
+                <rect x="30" y="270" width="6" height="8"/><rect x="50" y="300" width="6" height="8"/><rect x="104" y="220" width="6" height="8" class="tw"/><rect x="124" y="260" width="6" height="8"/>
+                <rect x="104" y="320" width="6" height="8"/><rect x="176" y="300" width="6" height="8" class="tw2"/><rect x="210" y="330" width="6" height="8"/><rect x="266" y="190" width="6" height="8"/>
+                <rect x="284" y="250" width="6" height="8" class="tw"/><rect x="266" y="300" width="6" height="8"/><rect x="330" y="260" width="6" height="8"/><rect x="360" y="300" width="6" height="8" class="tw2"/>
+                <rect x="414" y="235" width="6" height="8"/><rect x="440" y="280" width="6" height="8"/><rect x="484" y="310" width="6" height="8" class="tw"/><rect x="548" y="250" width="6" height="8"/><rect x="560" y="300" width="6" height="8"/>
+              </g>
+              <g stroke="#0b1a2e" stroke-width="6"><line x1="300" y1="14" x2="300" y2="406"/><line x1="14" y1="210" x2="586" y2="210"/></g>
+              <g stroke="#ffffff" stroke-opacity="0.05" stroke-width="10">
+                <line x1="14" y1="40" x2="586" y2="40"/><line x1="14" y1="70" x2="586" y2="70"/><line x1="14" y1="100" x2="586" y2="100"/>
+              </g>
+              <rect x="-10" y="406" width="620" height="16" rx="3" fill="#13243d"/>
+            </g>
+            <!-- shelves with folders, far left, very dim -->
+            <g opacity="0.55" transform="translate(70 170)">
+              <rect width="300" height="10" y="100" fill="#14263f"/><rect width="300" height="10" y="230" fill="#14263f"/>
+              <g fill="#173052"><rect x="20" y="30" width="22" height="70"/><rect x="46" y="38" width="22" height="62"/><rect x="72" y="26" width="22" height="74"/><rect x="140" y="44" width="40" height="56" rx="4"/>
+                <rect x="30" y="170" width="24" height="60"/><rect x="58" y="160" width="24" height="70"/><rect x="200" y="176" width="70" height="54" rx="6"/></g>
+            </g>
+            <!-- eye chart on the wall -->
+            <g transform="translate(560 170)" opacity="0.5">
+              <rect width="120" height="170" rx="4" fill="#e9eef5" opacity="0.12"/>
+              <g fill="#cfe0f5" opacity="0.5" font-family="Georgia, serif" text-anchor="middle">
+                <text x="60" y="48" font-size="36">E</text><text x="60" y="82" font-size="20">F P</text><text x="60" y="106" font-size="14">T O Z</text><text x="60" y="126" font-size="10">L P E D</text><text x="60" y="142" font-size="8">P E C F D</text>
+              </g>
+            </g>
+          </svg>
+
+          <!-- OCT machine on the desk -->
+          <svg class="layer mid device" data-depth="0.9" viewBox="0 0 300 340" aria-hidden="true">
+            <defs>
+              <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe6ef"/><stop offset="1" stop-color="#aebccd"/></linearGradient>
+              <radialGradient id="lens" cx="0.4" cy="0.4" r="0.7"><stop offset="0" stop-color="#7fd0ff"/><stop offset="0.5" stop-color="#1d5fa8"/><stop offset="1" stop-color="#071a33"/></radialGradient>
+            </defs>
+            <rect x="40" y="290" width="220" height="44" rx="10" fill="url(#body)"/>
+            <rect x="120" y="150" width="60" height="146" rx="8" fill="#c3cfdc"/>
+            <rect x="60" y="70" width="180" height="110" rx="22" fill="url(#body)"/>
+            <rect x="60" y="150" width="180" height="16" fill="#9fb0c4" opacity="0.6"/>
+            <circle cx="96" cy="125" r="28" fill="#0a1a30"/><circle cx="96" cy="125" r="20" fill="url(#lens)"/><circle class="lens-glow" cx="96" cy="125" r="20" fill="none" stroke="#7fd0ff" stroke-width="2"/>
+            <circle cx="89" cy="118" r="5" fill="#fff" opacity="0.7"/>
+            <circle class="led" cx="222" cy="92" r="4.5" fill="#33e07a"/>
+            <rect x="150" y="96" width="60" height="6" rx="3" fill="#8fa3ba"/><rect x="150" y="110" width="40" height="6" rx="3" fill="#8fa3ba"/>
+            <!-- chin rest -->
+            <rect x="8" y="40" width="8" height="250" rx="4" fill="#b7c4d3"/><rect x="34" y="40" width="8" height="250" rx="4" fill="#b7c4d3"/>
+            <rect x="4" y="34" width="42" height="12" rx="6" fill="#cdd7e3"/><path d="M6 210 h38 v10 a19 12 0 0 1 -38 0z" fill="#e7edf4"/>
+          </svg>
+
+          <!-- desk lamp glow and plant, left -->
+          <svg class="layer mid plant" data-depth="0.9" viewBox="0 0 200 260" aria-hidden="true">
+            <ellipse cx="100" cy="250" rx="90" ry="10" fill="#000" opacity="0.35"/>
+            <path d="M70 200 h60 l-8 54 h-44z" fill="#2a3b55"/>
+            <g fill="#2f7a63"><path d="M100 200 C 60 160 50 110 70 70 C 85 120 95 150 100 200z"/><path d="M100 200 C 140 150 160 110 150 60 C 125 110 110 150 100 200z"/><path d="M100 200 C 95 140 100 90 112 40 C 120 100 112 150 100 200z" fill="#3b9474"/></g>
+          </svg>
+
+          <div class="desk"></div>
+          <div class="vignette"></div>
+        </div>
+
+        <div class="clinic-inner">
+          <div class="hero-text reveal">
             <span class="eyebrow">SDG 3 · Good Health and Well-being</span>
-            <h1>Retinal OCT triage<br>in seconds.</h1>
+            <h1>Retinal OCT triage<br><span class="grad">in seconds.</span></h1>
             <p class="lead">A convolutional neural network, designed and trained from scratch, reads an OCT scan of the retina,
               names the most likely of four conditions, says how urgently an eye specialist is needed, and shows where it looked.</p>
             <div class="cta">
               <a class="btn primary lg" href="#/analyse">Analyse a scan</a>
               <a class="btn ghost lg" href="#/how">How it works</a>
             </div>
-            <p class="hero-note">Research and education project · not a medical device</p>
+            <p class="hero-note">⚠ Research and education project · not a medical device</p>
           </div>
-          <figure class="hero-demo" id="hero-demo" aria-live="polite">
-            <div class="hero-scan" id="hero-scan"><div class="hero-placeholder"><span class="spinner light"></span>Loading a live example…</div></div>
-            <figcaption id="hero-caption"></figcaption>
-          </figure>
+
+          <div class="monitor-wrap layer front" data-depth="1.4">
+            <div class="monitor" id="monitor">
+              <div class="screen">
+                <div class="scr-bar"><span><b>RetinaScan</b> · OCT B-scan</span><span class="scr-status" id="scr-status">starting…</span></div>
+                <div class="scr-scan" id="scr-scan">
+                  <div class="scr-empty"><span class="spinner light"></span>Loading test scans…</div>
+                </div>
+                <div class="scr-foot"><span id="scr-file">&nbsp;</span><span class="scr-research">research only · not for diagnosis</span></div>
+              </div>
+            </div>
+            <div class="stand"><div class="neck"></div><div class="foot"></div></div>
+          </div>
         </div>
       </div>
 
-      <div class="wrap">
-        <div class="stats" id="home-stats"></div>
+      <div class="home-body">
+        <div class="wrap">
+          <div class="stats" id="home-stats"></div>
 
-        <h2 class="section-title">How triage works</h2>
-        <div class="steps3">
-          <div class="step3"><div class="step-num">1</div><h3>Upload a scan</h3><p>An OCT B-scan: a cross-section through the centre of the retina, as a PNG or JPEG.</p></div>
-          <div class="step3"><div class="step-num">2</div><h3>The CNN reads it</h3><p id="step2-text">The scan is cropped and resized, then a residual CNN estimates the probability of each condition.</p></div>
-          <div class="step3"><div class="step-num">3</div><h3>Triage and evidence</h3><p>An urgency level (urgent, routine, none) and a heatmap showing which regions drove the answer.</p></div>
-        </div>
+          <h2 class="section-title reveal">How triage works</h2>
+          <div class="steps3">
+            <div class="step3 reveal"><div class="step-num">1</div><h3>Upload a scan</h3><p>An OCT B-scan: a cross-section through the centre of the retina, as a PNG or JPEG.</p></div>
+            <div class="step3 reveal" style="--d:.1s"><div class="step-num">2</div><h3>The CNN reads it</h3><p id="step2-text">The scan is cropped and resized, then a residual CNN estimates the probability of each condition.</p></div>
+            <div class="step3 reveal" style="--d:.2s"><div class="step-num">3</div><h3>Triage and evidence</h3><p>An urgency level (urgent, routine, none) and a heatmap showing which regions drove the answer.</p></div>
+          </div>
 
-        <h2 class="section-title">Four categories it recognises</h2>
-        <div class="cond-grid" id="home-conditions"></div>
+          <h2 class="section-title reveal">Four categories it recognises</h2>
+          <div class="cond-grid" id="home-conditions"></div>
 
-        <div class="duo">
-          <a class="duo-card" href="#/results">
-            <span class="duo-kicker">Honest results</span>
-            <strong>Tested once, on patients it never saw</strong>
-            <span id="duo-results-text" class="muted"></span>
-            <span class="duo-link">See the results →</span>
-          </a>
-          <a class="duo-card" href="#/how">
-            <span class="duo-kicker">Trustworthy data</span>
-            <strong>Duplicates removed, split by patient</strong>
-            <span id="duo-data-text" class="muted"></span>
-            <span class="duo-link">How it was built →</span>
-          </a>
+          <div class="duo">
+            <a class="duo-card reveal" href="#/results">
+              <span class="duo-kicker">Honest results</span>
+              <strong>Tested once, on patients it never saw</strong>
+              <span id="duo-results-text" class="muted"></span>
+              <span class="duo-link">See the results →</span>
+            </a>
+            <a class="duo-card reveal" style="--d:.1s" href="#/how">
+              <span class="duo-kicker">Trustworthy data</span>
+              <strong>Duplicates removed, split by patient</strong>
+              <span id="duo-data-text" class="muted"></span>
+              <span class="duo-link">How it was built →</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>

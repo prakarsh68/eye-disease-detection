@@ -58,11 +58,12 @@ function go(page) {
 function showPage(page) {
   const changed = state.page !== page;
   state.page = page;
+  document.body.dataset.page = page;
   PAGES.forEach((p) => ($(`#page-${p}`).hidden = p !== page));
   $$(".nav a").forEach((a) => (a.dataset.page === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (changed) window.scrollTo({ top: 0 });
   if (page === "results" && state.info) ensureTestPreds().then(renderExplorer).catch(explorerError);
-  if (page === "home" && state.info) heroDemo();
+  if (page === "home" && state.info) startClinic();
 }
 
 /* ======================= models ======================= */
@@ -97,17 +98,17 @@ async function loadModel() {
 function renderHome() {
   const i = state.info, m = i.metrics, d = i.data_report;
   const stats = [];
-  if (d) stats.push([int(d.duplicates.n_images_out), "OCT scans after cleaning"], [int(d.duplicates.n_patients_out), "patients"]);
-  stats.push([pct(m.test_acc), "test accuracy (per scan)"], [fmt(m.urgent.auc), "urgent-referral ROC-AUC"]);
-  if (i.inference_ms_cpu) stats.push([`${fmt(i.inference_ms_cpu, 0)} ms`, "per scan on a laptop CPU"]);
-  $("#home-stats").innerHTML = stats.map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  if (d) stats.push([d.duplicates.n_images_out, "int", "OCT scans after cleaning"], [d.duplicates.n_patients_out, "int", "patients"]);
+  stats.push([m.test_acc, "pct", "test accuracy (per scan)"], [m.urgent.auc, "auc", "urgent-referral ROC-AUC"]);
+  if (i.inference_ms_cpu) stats.push([i.inference_ms_cpu, "ms", "per scan on a laptop CPU"]);
+  $("#home-stats").innerHTML = stats.map(([v, f, l], k) => `<div class="stat reveal" style="--d:${k * 0.07}s"><div class="v" data-count="${v}" data-fmt="${f}">${COUNT_FMT[f](v)}</div><div class="l">${l}</div></div>`).join("");
   $("#step2-text").textContent = `The scan is cropped and resized to 192×192, then a ${(i.num_params / 1e6).toFixed(1)} M-parameter residual CNN, trained from scratch, estimates the probability of each condition.`;
 
   const ci = i.condition_info.classes;
   $("#home-conditions").innerHTML = i.classes.map((c) => {
     const u = URGENCY[i.urgency_of_class[c]];
     const first = (ci[c].what_it_is || "").split(/(?<=\.)\s/)[0];
-    return `<div class="cond" style="--c:${CLASS_COLOR[c]}">
+    return `<div class="cond reveal" style="--c:${CLASS_COLOR[c]};--d:${i.classes.indexOf(c) * 0.08}s">
       <h3>${esc(ci[c].display_name)}</h3><div class="full">${esc(ci[c].full_name)}</div>
       <p>${esc(first)}</p>
       <div><span class="badge sm ${i.urgency_of_class[c]}">${u.icon} ${u.label}</span></div></div>`;
@@ -119,35 +120,129 @@ function renderHome() {
   $("#duo-data-text").textContent = d
     ? `${int(d.duplicates.n_images_dropped_extra_copies)} duplicate copies and ${int(d.duplicates.n_images_dropped_label_conflict)} contradictory scans removed. The dataset's own split puts ${d.original_split_overlap.orig_test_patients_also_in_orig_train} of ${d.original_split_overlap.orig_test_patients} test patients in training too; ours keeps every patient in one split.`
     : "Duplicates removed and every patient kept in one split.";
+  observeReveals();
 }
 
-async function heroDemo() {
+/* ---------- the clinic monitor: one unseen test scan per class, analysed live ---------- */
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clinic = { token: 0, items: [] };
+
+function startClinic() {
   if (state.heroFor === state.model || !state.samples.length) return;
   state.heroFor = state.model;
-  const model = state.model;
-  const order = ["DME", "CNV", "DRUSEN", "NORMAL"];
-  const cands = order.flatMap((c) => state.samples.filter((s) => s.label === c)).slice(0, 4);
-  let pick = null;
-  try {
-    for (const s of cands) {
-      const res = await predictBlob(await (await fetch(s.url)).blob(), s.file, model);
-      pick = { s, res };
-      if (res.predicted_class === s.label && res.looks_like_oct) break;
+  const token = ++clinic.token, model = state.model;
+  clinic.items = [];
+  (async () => {   // one example per class, preferring a correct prediction
+    for (const c of ["DME", "CNV", "DRUSEN", "NORMAL"]) {
+      let fallback = null;
+      for (const s of state.samples.filter((x) => x.label === c).slice(0, 3)) {
+        try {
+          const res = await predictBlob(await (await fetch(s.url)).blob(), s.file, model);
+          if (token !== clinic.token) return;
+          if (res.predicted_class === s.label && res.looks_like_oct) { fallback = null; clinic.items.push({ s, res }); break; }
+          fallback = fallback || { s, res };
+        } catch (_) { /* try the next one */ }
+      }
+      if (fallback) clinic.items.push(fallback);
     }
-  } catch (_) { pick = null; }
-  if (model !== state.model) return;
-  if (!pick) { $("#hero-scan").innerHTML = `<div class="hero-placeholder">Example unavailable</div>`; return; }
-  const { s, res } = pick, i = state.info, c = res.predicted_class, u = URGENCY[res.urgency];
-  const top = [...i.classes].sort((a, b) => res.probabilities[b] - res.probabilities[a]).slice(0, 3);
-  $("#hero-scan").innerHTML = `
-    <img src="${res.scan_png}" alt="Example OCT scan">
-    <img class="heat" src="${res.heatmaps[c]}" alt="Heatmap of the regions that drove the prediction">
-    <div class="hero-card">
-      <div class="hc-top"><span class="hc-class">${esc(i.condition_info.classes[c].display_name)} · ${pct(res.confidence, 0)}</span>
-        <span class="badge sm ${res.urgency}">${u.icon} ${u.label}</span></div>
-      ${top.map((k) => `<div class="mini-bar"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="width:${(100 * res.probabilities[k]).toFixed(1)}%;background:${CLASS_COLOR[k]}"></span></span><span>${pct(res.probabilities[k], 0)}</span></div>`).join("")}
-    </div>`;
-  $("#hero-caption").innerHTML = `Live: an unseen test scan (dataset label <strong>${esc(s.label)}</strong>) analysed by the model when this page loaded. The heatmap fades in and out.`;
+    if (!clinic.items.length && token === clinic.token) $("#scr-scan").innerHTML = `<div class="scr-empty">Example unavailable</div>`;
+  })();
+  (async () => {   // play them in a loop while the home page is visible
+    let k = 0;
+    while (token === clinic.token) {
+      if (!clinic.items.length || state.page !== "home" || document.hidden) { await sleep(300); continue; }
+      await playScan(clinic.items[k % clinic.items.length], token);
+      k++;
+    }
+  })();
+}
+
+async function playScan({ s, res }, token) {
+  const i = state.info, c = res.predicted_class, u = URGENCY[res.urgency];
+  const box = $("#scr-scan"), status = $("#scr-status");
+  const old = $(".scr-frame", box);
+  if (old) { old.classList.add("out"); await sleep(600); }
+  if (token !== clinic.token) return;
+  const top = [...i.classes].sort((a, b) => res.probabilities[b] - res.probabilities[a]);
+  box.innerHTML = `<div class="scr-frame">
+      <img src="${res.scan_png}" alt="Unseen test scan (dataset label ${esc(s.label)})">
+      <img class="heat" src="${res.heatmaps[c]}" alt="" style="opacity:.8;clip-path:inset(0 100% 0 0)">
+      <span class="sweep"></span>
+      <div class="scr-card">
+        <div class="hc-top"><span class="hc-class">${esc(i.condition_info.classes[c].display_name)} <span class="conf">0%</span></span>
+          <span class="badge sm ${res.urgency}">${u.icon} ${u.label}</span></div>
+        ${top.map((k) => `<div class="mini-bar"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="width:0;background:${CLASS_COLOR[k]}" data-w="${(100 * res.probabilities[k]).toFixed(1)}"></span></span><span>${pct(res.probabilities[k], 0)}</span></div>`).join("")}
+        <div class="lbl">Dataset label: ${esc(s.label)} · heatmap for ${esc(c)}</div>
+      </div></div>`;
+  $("#scr-file").textContent = `unseen test scan · ${s.file}`;
+  status.classList.remove("done");
+  status.textContent = "analysing…";
+  const heat = $(".heat", box), sweep = $(".sweep", box), card = $(".scr-card", box);
+  if (!reduceMotion) {
+    sweep.classList.add("on");
+    const t0 = performance.now(), dur = 2100;
+    await new Promise((resolve) => {
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(2 - 2 * p, 2) / 2;
+        sweep.style.left = `${e * 100}%`;
+        heat.style.clipPath = `inset(0 ${100 - e * 100}% 0 0)`;
+        if (p < 1 && token === clinic.token) requestAnimationFrame(step); else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+    sweep.classList.remove("on");
+  }
+  heat.style.clipPath = "none";
+  status.textContent = `done · ${fmt(res.latency_ms.model, 0)} ms`;
+  status.classList.add("done");
+  card.classList.add("in");
+  requestAnimationFrame(() => $$(".bar-fill[data-w]", card).forEach((b) => (b.style.width = `${b.dataset.w}%`)));
+  countTo($(".conf", card), res.confidence, (v) => pct(v, 0), 900);
+  await sleep(5200);
+}
+
+function initParallax() {
+  const el = $("#clinic");
+  if (!el || reduceMotion) return;
+  const layers = $$(".layer[data-depth]", el);
+  el.addEventListener("mousemove", (e) => {
+    const b = el.getBoundingClientRect();
+    const x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+    layers.forEach((l) => {
+      const d = +l.dataset.depth;
+      l.style.transform = `translate(${(-x * d * 14).toFixed(1)}px, ${(-y * d * 8).toFixed(1)}px)`;
+    });
+  });
+  el.addEventListener("mouseleave", () => layers.forEach((l) => (l.style.transform = "")));
+}
+
+/* ---------- count-up numbers and scroll reveals ---------- */
+const COUNT_FMT = { int: (v) => int(Math.round(v)), pct: (v) => pct(v), auc: (v) => fmt(v), ms: (v) => `${Math.round(v)} ms` };
+
+function countTo(el, target, f, dur = 1200) {
+  if (!el) return;
+  if (reduceMotion) { el.textContent = f(target); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = f(target * e);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+let revealObserver = null;
+function observeReveals() {
+  if (!("IntersectionObserver" in window)) { $$(".reveal").forEach((e) => e.classList.add("shown")); return; }
+  revealObserver = revealObserver || new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    en.target.classList.add("shown");
+    const n = $("[data-count]", en.target);
+    if (n && !n.dataset.done) { n.dataset.done = "1"; countTo(n, +n.dataset.count, COUNT_FMT[n.dataset.fmt]); }
+    revealObserver.unobserve(en.target);
+  }), { threshold: 0.15 });
+  $$(".reveal:not(.shown)").forEach((e) => revealObserver.observe(e));
 }
 
 /* ======================= analyse ======================= */
@@ -968,6 +1063,8 @@ function renderAbout() {
   initUpload();
   initGallery();
   initReport();
+  initParallax();
+  observeReveals();
   route();
   try {
     await loadModels();
