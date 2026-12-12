@@ -64,7 +64,7 @@ function route() {
 }
 function scrollToId(id) {
   const el = document.getElementById(id);
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 76, behavior: reduceMotion ? "auto" : "smooth" });
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 100, behavior: reduceMotion ? "auto" : "smooth" });
 }
 function go(page) {
   if (location.hash !== `#/${page}`) location.hash = `#/${page}`;
@@ -76,6 +76,7 @@ function showPage(page, navKey = page) {
   document.body.dataset.page = page;
   PAGES.forEach((p) => ($(`#page-${p}`).hidden = p !== page));
   $$(".nav a").forEach((a) => (a.dataset.page === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  moveNavInk();
   if (changed) window.scrollTo({ top: 0 });
   if (changed) observeReveals();
   if (page === "results" && state.info) { ensureTestPreds().then(renderExplorer).catch(explorerError); if (changed) playOutcome(); }
@@ -1236,7 +1237,31 @@ function mascotSvg(mood = "", cls = "") {
     <path class="smile" d="M38 88 Q50 97 62 88"/>
   </svg>`;
 }
+// the pink highlight slides to the current page's link
+function moveNavInk() {
+  const ink = $(".nav-ink"), a = $(".nav a[aria-current]");
+  if (!ink) return;
+  if (!a) { ink.style.opacity = "0"; return; }
+  ink.style.opacity = "1";
+  ink.style.width = `${a.offsetWidth}px`;
+  ink.style.transform = `translateX(${a.offsetLeft}px)`;
+}
+function initHeader() {
+  const top = $(".top");
+  const onScroll = () => {
+    const was = top.classList.contains("scrolled");
+    top.classList.toggle("scrolled", window.scrollY > 10);
+    if (was !== top.classList.contains("scrolled")) moveNavInk();
+  };
+  $(".top-inner").addEventListener("transitionend", moveNavInk);   // the pill changes width: follow the links
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", moveNavInk);
+  if (document.fonts) document.fonts.ready.then(moveNavInk);
+  onScroll();
+}
+
 function initMascots() {
+  $("#brand-eye").innerHTML = mascotSvg("", "sm");
   $("#hero-mascot").innerHTML = mascotSvg("", "lg");
   $("#empty-state").insertAdjacentHTML("afterbegin", mascotSvg());
   const iris = $("#hero-mascot .iris");
@@ -1336,6 +1361,7 @@ const STAT_ICON = {
 (async function main() {
   initDisclaimer();
   initTheme();
+  initHeader();
   initWaves();
   initMascots();
   window.addEventListener("hashchange", route);
