@@ -1,0 +1,58 @@
+{
+  "_status": "DRAFT written by an AI assistant. Every entry and every source link must be checked by a person against its sources before the app is shown to anyone. Set reviewed_by / reviewed_on when done.",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "classes": {
+    "CNV": {
+      "display_name": "CNV",
+      "full_name": "Choroidal neovascularisation (wet age-related macular degeneration)",
+      "urgency": "urgent",
+      "what_it_is": "Abnormal new blood vessels grow from the layer beneath the retina (the choroid) into the space under the retina. These fragile vessels can leak fluid or blood. It is the typical feature of the 'wet' or neovascular form of age-related macular degeneration (AMD), which affects the central part of the retina used for reading and recognising faces.",
+      "what_it_looks_like_on_oct": "Material and fluid under or within the retina near the centre: a raised or irregular retinal pigment epithelium (RPE) layer, a pigment epithelial detachment, grey-white tissue beneath the retina, and dark pockets of fluid under or inside the retina. The normal layered structure is disrupted.",
+      "why_it_matters": "Wet AMD can cause rapid loss of central vision. Prompt assessment by an eye specialist matters because vision loss can often be limited when it is caught early.",
+      "advice": "If a scan like this belongs to you, see an eye specialist promptly. This tool cannot diagnose anything.",
+      "sources": [
+        {"name": "National Eye Institute: Age-Related Macular Degeneration", "url": "https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/age-related-macular-degeneration"},
+        {"name": "American Academy of Ophthalmology: What Is Macular Degeneration?", "url": "https://www.aao.org/eye-health/diseases/amd-macular-degeneration"}
+      ]
+    },
+    "DME": {
+      "display_name": "DME",
+      "full_name": "Diabetic macular edema",
+      "urgency": "urgent",
+      "what_it_is": "Fluid builds up in the macula, the central part of the retina, because blood vessels damaged by diabetes leak. It is a complication of diabetic retinopathy and a common cause of vision loss in people with diabetes.",
+      "what_it_looks_like_on_oct": "The retina near the centre is thickened, with dark, rounded fluid-filled spaces (cysts) inside the retinal layers, sometimes with fluid under the retina and small bright spots (exudates).",
+      "why_it_matters": "Untreated macular edema can blur and reduce central vision. Prompt assessment by an eye specialist matters because effective care exists and works best early.",
+      "advice": "If a scan like this belongs to you, see an eye specialist promptly. People with diabetes are advised to have regular eye examinations. This tool cannot diagnose anything.",
+      "sources": [
+        {"name": "National Eye Institute: Diabetic Retinopathy", "url": "https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/diabetic-retinopathy"},
+        {"name": "National Eye Institute: Macular Edema", "url": "https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/macular-edema"}
+      ]
+    },
+    "DRUSEN": {
+      "display_name": "Drusen",
+      "full_name": "Drusen (early age-related macular degeneration)",
+      "urgency": "routine",
+      "what_it_is": "Drusen are small yellowish deposits of fatty and protein material that collect under the retina. A few small drusen are common with age; larger or more numerous drusen are a sign of early or intermediate age-related macular degeneration.",
+      "what_it_looks_like_on_oct": "Small dome-shaped bumps of the retinal pigment epithelium (RPE), the bright band near the bottom of the retina, with the layers above them otherwise intact and no fluid.",
+      "why_it_matters": "Drusen usually do not cause symptoms on their own, but larger drusen raise the risk of progressing to advanced AMD. Regular monitoring by an eye specialist is recommended.",
+      "advice": "If a scan like this belongs to you, arrange a routine appointment with an eye specialist for assessment and monitoring. This tool cannot diagnose anything.",
+      "sources": [
+        {"name": "American Academy of Ophthalmology: What Are Drusen?", "url": "https://www.aao.org/eye-health/diseases/what-are-drusen"},
+        {"name": "National Eye Institute: Age-Related Macular Degeneration", "url": "https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/age-related-macular-degeneration"}
+      ]
+    },
+    "NORMAL": {
+      "display_name": "Normal",
+      "full_name": "Normal retina",
+      "urgency": "none",
+      "what_it_is": "No sign of CNV, DME or drusen was found by the model in this scan.",
+      "what_it_looks_like_on_oct": "Smooth, regularly layered retina with a gentle dip at the centre (the fovea), a flat bright RPE band and no fluid pockets or deposits.",
+      "why_it_matters": "One scan classified as normal by a research model does not rule out eye disease: the model only knows four categories and makes mistakes, and many conditions are not visible on a single scan.",
+      "advice": "Keep having regular eye examinations, and see an eye specialist about any change in your vision. This tool cannot diagnose anything.",
+      "sources": [
+        {"name": "National Eye Institute: Get a Dilated Eye Exam", "url": "https://www.nei.nih.gov/learn-about-eye-health/healthy-vision/get-dilated-eye-exam"}
+      ]
+    }
+  }
+}

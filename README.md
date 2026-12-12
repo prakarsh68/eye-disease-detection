@@ -9,8 +9,8 @@ Retinal disease triage from OCT B-scans with a CNN trained **from scratch** (CNV
 | Phase | Milestone | State |
 |---|---|---|
 | A1 | 1. Data: parsing, dedupe, patient-level split, 192 px cache | ✅ |
-| A1 | 2. ScratchResNet + GPU augmentation + training loop | ✅ code, ⏳ full run |
-| A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ⏳ |
+| A1 | 2. ScratchResNet + GPU augmentation + training loop | ✅ (30 epochs, 52 min) |
+| A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ✅ code, ⏳ run |
 | A2 | 4. Web app (FastAPI + HTML/JS) | ⏳ |
 | B  | Pretrained ResNet-18 on the same split + comparison | after Phase A |
 
@@ -78,8 +78,14 @@ retinascan/model.py       ScratchResNet (+ build_model for Phase B)
 retinascan/augment.py     GPU batch augmentation and eval transform
 retinascan/train.py       training loop: balanced sampling, SGD+EMA, bf16, checkpoints/resume
 retinascan/inference.py   batched prediction (shared with the app)
+retinascan/evaluate.py    metrics, patient-bootstrap CIs, calibration, thresholds, plots
+retinascan/selection.py   validation-only model selection, frozen to selection.json
+retinascan/gradcam.py     Grad-CAM, overlay, shortcut audit
+retinascan/export.py      export writer/loader (shared format for every model)
+retinascan/condition_info.json  educational text per class (DRAFT: needs human review)
 scripts/                  prepare_data.py, check_gpu.py
-retinascan_train.ipynb    Phase A notebook
+retinascan_train.ipynb    Phase A: data + training
+retinascan_evaluate.ipynb Phase A: validation selection, test (once), export
 data/raw/                 manual dataset download goes here (git-ignored)
 ```
 
