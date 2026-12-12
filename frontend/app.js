@@ -296,13 +296,15 @@ function renderReport() {
     tile("Urgent ROC-AUC", m.urgent.auc, "urgent_auc", false),
   ].join("") + `<div class="tile"><div class="lbl">Missed urgent ${state.level === "case" ? "cases" : "scans"}</div><div class="val">${m.urgent.missed_urgent}</div><div class="ci">of ${m.urgent.n_urgent} urgent · threshold ${fmt(m.urgent.threshold)}</div></div>`;
 
-  if (state.level === "image") {
-    const t = [["accuracy", m.acc, 0.95], ["balanced accuracy", m.balanced_acc, 0.93], ["urgent sensitivity", m.urgent.sensitivity, 0.97]];
-    $("#targets").innerHTML = "Plan targets: " + t.map(([n, v, x]) =>
-      `<span class="target ${v >= x ? "met" : "not"}">${v >= x ? "✓ met" : "✗ not met"}: ${n} ${pct(v)} (target ≥ ${pct(x, 0)})</span>`).join("");
-  } else {
-    $("#targets").innerHTML = "";
-  }
+  // Targets in both views, and say when the 95% CI reaches below the target:
+  // a point estimate just above a target is not evidence that the target is met.
+  const t = [["accuracy", m.acc, 0.95, "acc"], ["balanced accuracy", m.balanced_acc, 0.93, "bal_acc"],
+             ["urgent sensitivity", m.urgent.sensitivity, 0.97, "urgent_sensitivity"]];
+  $("#targets").innerHTML = `Plan targets (${state.level === "case" ? "per case" : "per scan"}): ` + t.map(([n, v, x, k]) => {
+    const lo = ci[k] ? ci[k][0] : null;
+    const note = v >= x && lo !== null && lo < x ? ` · CI lower end ${pct(lo)} is below the target` : "";
+    return `<span class="target ${v >= x ? "met" : "not"}">${v >= x ? "✓ met" : "✗ not met"}: ${n} ${pct(v)} (target ≥ ${pct(x, 0)})${note}</span>`;
+  }).join("");
   renderConfusion(m.confusion);
   renderRoc(m);
   renderPerClass(m);
