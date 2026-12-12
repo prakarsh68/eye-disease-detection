@@ -80,19 +80,22 @@ a:hover { color: var(--ink); }
 .top.scrolled .top-inner { height: 70px; }
 main { padding-top: var(--head-h); }
 #page-home { margin-top: calc(-1 * var(--head-h)); }
-.brand-eye { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--surface); box-shadow: 0 4px 14px rgba(194, 64, 107, 0.18); transition: transform .3s; }
-.brand:hover .brand-eye { transform: rotate(-8deg) scale(1.05); }
-.mascot.sm { width: 40px; height: 40px; }
-.brand-txt { display: flex; flex-direction: column; line-height: 1.05; }
-.brand-txt b { font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em; }
-.brand-txt small { font-size: 0.82rem; color: var(--rose); font-weight: 700; margin-top: 3px; }
+.logo { width: 52px; height: 52px; flex: none; border-radius: 15px; box-shadow: 0 6px 18px rgba(194, 64, 107, 0.28), inset 0 0 0 1px rgba(255,255,255,.3); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.brand:hover .logo { transform: rotate(-6deg) scale(1.06); }
+.logo-scan { animation: logoscan 1.4s ease-in-out .4s 1 both; }
+.brand:hover .logo-scan { animation: logoscan 1.1s ease-in-out infinite; }
+@keyframes logoscan { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(52px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .logo-scan { animation: none !important; opacity: 0; } }
+.brand-txt { display: flex; flex-direction: column; line-height: 1; gap: 5px; }
+.brand-txt b { font-weight: 800; font-size: 1.6rem; letter-spacing: -0.03em; color: var(--ink); }
+.brand-txt b em { font-style: normal; color: var(--rose); }
+.brand-txt small { font-size: 0.68rem; color: var(--ink-3); font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
+.brand-txt small::before { content: ""; width: 16px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--rose), var(--yellow)); }
 .nav-ink { position: absolute; left: 0; bottom: 16px; height: 4px; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--rose), var(--yellow)); opacity: 0; z-index: 0;
   transition: transform .45s cubic-bezier(.3, 1.3, .5, 1), width .45s cubic-bezier(.3, 1.3, .5, 1), opacity .2s; }
 .top.scrolled .nav-ink { bottom: 8px; }
 .nav a svg { width: 21px; height: 21px; flex: none; }
-.top-cta { white-space: nowrap; box-shadow: 0 3px 0 #e2b200; padding: 11px 22px; font-size: 1rem; }
-.brand { display: flex; align-items: center; gap: 10px; flex: none; text-decoration: none; color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 1.1rem; letter-spacing: 0; }
-.logo { width: 26px; height: 26px; color: var(--ink); }
+.brand { display: flex; align-items: center; gap: 14px; flex: none; text-decoration: none; color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 1.1rem; letter-spacing: 0; }
 .nav { position: relative; display: flex; gap: 10px; flex: 1; justify-content: center; align-items: center; height: 100%; }
 .nav a { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--ink-2); padding: 12px 20px; border-radius: 12px; font-size: 1.1rem; font-weight: 700; white-space: nowrap; transition: color .2s; }
 .nav a:hover { color: var(--ink); background: rgba(var(--veil), 0.6); }
@@ -462,7 +465,7 @@ svg.chart .axis { stroke: var(--axis); stroke-width: 1; }
 }
 @media (max-width: 700px) {
   .top-inner { gap: 8px; }
-  .brand-txt, .top-cta { display: none; }
+  .brand-txt { display: none; }
   .nav a { padding: 9px 12px; gap: 6px; }
   .nav a .num { display: none; }
   .wrap, .clinic-inner { padding-left: 16px; padding-right: 16px; }
@@ -706,7 +709,6 @@ main { overflow-x: clip; }
 
 @media (max-width: 1000px) {
   .brand-txt small { display: none; }
-  .top-cta { display: none; }
 }
 @media (max-width: 460px) {
   .nav a span { display: none; }
@@ -717,8 +719,7 @@ main { overflow-x: clip; }
 
 @media (max-width: 700px) {
   :root { --head-h: 68px; }
-  .brand-eye { width: 44px; height: 44px; }
-  .mascot.sm { width: 34px; height: 34px; }
+  .logo { width: 44px; height: 44px; border-radius: 13px; }
   .nav { gap: 2px; }
   .nav-ink { bottom: 10px; }
 }

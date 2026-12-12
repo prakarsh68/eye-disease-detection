@@ -1278,7 +1278,6 @@ function initHeader() {
 }
 
 function initMascots() {
-  $("#brand-eye").innerHTML = mascotSvg("", "sm");
   $("#hero-mascot").innerHTML = mascotSvg("", "lg");
   $("#empty-state").insertAdjacentHTML("afterbegin", mascotSvg());
   const iris = $("#hero-mascot .iris");
