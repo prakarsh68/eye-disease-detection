@@ -78,7 +78,7 @@ function showPage(page, navKey = page) {
   $$(".nav a").forEach((a) => (a.dataset.page === navKey ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (changed) window.scrollTo({ top: 0 });
   if (changed) observeReveals();
-  if (page === "results" && state.info) ensureTestPreds().then(renderExplorer).catch(explorerError);
+  if (page === "results" && state.info) { ensureTestPreds().then(renderExplorer).catch(explorerError); if (changed) playOutcome(); }
   if (page === "home" && state.info) startClinic();
 }
 
@@ -88,6 +88,7 @@ function initSubtabs() {
 function setTab(group, tab) {
   $$(`.subtabs[data-group="${group}"] button`).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   $$(`.subpanel[data-group="${group}"]`).forEach((p) => (p.hidden = p.dataset.tab !== tab));
+  if (group === "results" && tab === "overview") playOutcome();
   observeReveals();
 }
 
@@ -721,6 +722,7 @@ function renderReport() {
     const note = v >= x && lo !== null && lo < x ? ` · CI lower end ${pct(lo)} is below the target` : "";
     return `<span class="target ${v >= x ? "met" : "not"}">${v >= x ? "✓ met" : "✗ not met"}: ${n} ${pct(v)} (target ≥ ${pct(x, 0)})${note}</span>`;
   }).join("");
+  ensureTestPreds().then(renderOutcome).catch((err) => { if ($("#outcome")) $("#outcome").innerHTML = `<p class="muted">Test predictions are not available (${esc(err.message)}).</p>`; });
   renderConfusion(m.confusion);
   renderRoc(m);
   renderPerClass(m);
@@ -1112,6 +1114,114 @@ function showStory(k) {
   panel.classList.remove("swap"); void panel.offsetWidth; panel.classList.add("swap");
 }
 
+
+/* ======================= outcome donut (Results overview) ======================= */
+// Every test scan (or case) in exactly one slice. The urgent call uses the threshold that was
+// fixed on validation, the same rule as the app, so "missed" and "false alarm" match the tiles.
+const OUTCOMES = [
+  { key: "ok", label: "Fully right", color: "var(--good)", icon: "✓", note: "Right condition and the right referral decision." },
+  { key: "soft", label: "Wrong condition, urgent call right", color: "#b9a3ab", icon: "≈", note: "Wrong label, but referred (or not) exactly as it should have been." },
+  { key: "fa", label: "False alarm", color: "var(--warning)", icon: "!", note: "Not urgent, but flagged for urgent referral: an unnecessary visit." },
+  { key: "miss", label: "Missed urgent", color: "var(--critical)", icon: "⚠", note: "Urgent (CNV or DME) but not flagged: the costliest mistake." },
+];
+function outcomeOf(it, thr) {
+  const urgent = it.true <= 1, flag = it.pu >= thr;
+  if (urgent && !flag) return "miss";
+  if (!urgent && flag) return "fa";
+  return it.pred === it.true ? "ok" : "soft";
+}
+function renderOutcome() {
+  if (!state.tp || !$("#outcome")) return;
+  const lvl = state.level, i = state.info, items = state.tp[lvl];
+  const thr = lvl === "case" ? (i.urgent_threshold_case ?? i.urgent_threshold) : i.urgent_threshold;
+  const unit = lvl === "case" ? "case" : "scan";
+  const groups = Object.fromEntries(OUTCOMES.map((o) => [o.key, []]));
+  items.forEach((it) => groups[outcomeOf(it, thr)].push(it));
+  const n = items.length || 1;
+  $("#oc-unit").textContent = unit;
+
+  const R = 110, W = 42, C = 2 * Math.PI * R, GAP = 3;
+  let acc = 0;
+  const slices = OUTCOMES.map((o) => {
+    const k = groups[o.key].length, frac = k / n, start = acc;
+    acc += frac;
+    const len = Math.max(0, frac * C - GAP);
+    const mid = 2 * Math.PI * (start + frac / 2) - Math.PI / 2;   // for pushing the missed slice out
+    const push = o.key === "miss" && k ? `transform: translate(${(Math.cos(mid) * 10).toFixed(1)}px, ${(Math.sin(mid) * 10).toFixed(1)}px)` : "";
+    return { o, k, frac, start, len, push };
+  });
+  const center = (s) => s
+    ? `<b style="color:${s.o.color}">${pct(s.frac)}</b><span>${esc(s.o.label)}</span><small>${int(s.k)} ${unit}s</small>`
+    : `<b>${pct(groups.ok.length / n)}</b><span>fully right</span><small>of ${int(items.length)} test ${unit}s</small>`;
+
+  $("#outcome").innerHTML = `<div class="oc">
+    <div class="oc-chart">
+      <svg viewBox="0 0 300 300" role="img" aria-label="Outcome of each test ${unit}: ${slices.map((s) => `${s.o.label} ${pct(s.frac)}`).join(", ")}">
+        <g transform="rotate(-90 150 150)">
+          <circle cx="150" cy="150" r="${R}" fill="none" stroke="var(--hair)" stroke-width="${W}"/>
+          ${slices.map((s, k) => `<circle class="oc-slice" data-k="${k}" cx="150" cy="150" r="${R}" fill="none" stroke="${s.o.color}" stroke-width="${W}"
+            stroke-dasharray="0 ${C.toFixed(1)}" data-len="${s.len.toFixed(1)}" stroke-dashoffset="${(-s.start * C).toFixed(1)}"
+            data-delay="${(0.15 + k * 0.35).toFixed(2)}s" style="${s.push}" tabindex="0" aria-label="${esc(s.o.label)}: ${int(s.k)} ${unit}s, ${pct(s.frac)}"/>`).join("")}
+        </g>
+      </svg>
+      <div class="oc-center" id="oc-center">${center(null)}</div>
+    </div>
+    <ul class="oc-legend">${slices.map((s, k) => `
+      <li><button data-k="${k}" style="--c:${s.o.color}">
+        <span class="oc-sw" aria-hidden="true">${s.o.icon}</span>
+        <span class="oc-txt"><b>${esc(s.o.label)}</b><small>${esc(s.o.note)}</small></span>
+        <span class="oc-n"><b>${int(s.k)}</b><small>${pct(s.frac)}</small></span>
+      </button></li>`).join("")}
+      <li class="oc-foot muted small">Urgent call: P(CNV) + P(DME) ≥ ${fmt(thr)}, the threshold fixed on validation. Click a slice to see its ${unit}s.</li>
+    </ul>
+  </div>
+  <div id="oc-list"></div>`;
+
+  const setCenter = (k) => ($("#oc-center").innerHTML = center(k == null ? null : slices[k]));
+  const focus = (k) => {
+    $$("#outcome .oc-slice").forEach((c) => c.classList.toggle("dim", k != null && +c.dataset.k !== k));
+    $$("#outcome .oc-legend button").forEach((b) => b.classList.toggle("on", +b.dataset.k === k));
+    setCenter(k);
+  };
+  $$("#outcome .oc-slice, #outcome .oc-legend button").forEach((el) => {
+    el.addEventListener("pointerenter", () => focus(+el.dataset.k));
+    el.addEventListener("pointerleave", () => focus(state.ocPick ?? null));
+    el.addEventListener("click", () => { state.ocPick = +el.dataset.k; focus(state.ocPick); showOutcomeList(slices[state.ocPick], unit); });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter") el.dispatchEvent(new Event("click")); });
+  });
+  state.ocPick = null;
+  playOutcome();
+}
+function playOutcome() {   // draw the slices in, one after another
+  const cs = $$("#outcome .oc-slice");
+  if (!cs.length) return;
+  const C = 2 * Math.PI * 110;
+  cs.forEach((c) => (c.style.transition = "none", c.setAttribute("stroke-dasharray", `0 ${C.toFixed(1)}`)));
+  void $("#outcome").offsetWidth;
+  requestAnimationFrame(() => cs.forEach((c) => {
+    c.style.transition = "";
+    c.style.transitionDelay = `${c.dataset.delay}, 0s, 0s`;
+    c.setAttribute("stroke-dasharray", `${c.dataset.len} ${C.toFixed(1)}`);
+  }));
+}
+function showOutcomeList(s, unit) {
+  const box = $("#oc-list"), avail = state.info.dataset_available, classes = state.tp.classes;
+  const items = [...s.k ? (state.tp[state.level].filter((it) => outcomeOf(it, state.level === "case" ? (state.info.urgent_threshold_case ?? state.info.urgent_threshold) : state.info.urgent_threshold) === s.o.key)) : []]
+    .sort((a, b) => (s.o.key === "miss" ? a.pu - b.pu : b.p[b.pred] - a.p[a.pred]));
+  const shown = items.slice(0, 18);
+  box.innerHTML = `<div class="oc-list-head"><h3><span class="oc-sw sm" style="--c:${s.o.color}">${s.o.icon}</span>${esc(s.o.label)}: ${int(items.length)} ${unit}s</h3>
+      <span class="muted small">${items.length > shown.length ? `showing ${shown.length} · ` : ""}${avail ? "click one to analyse it" : "thumbnails appear when the dataset folder is on this computer"}</span></div>
+    <div class="drill-grid">${shown.map((it, k) => `
+      <button class="drill-item" data-k="${k}" ${avail ? "" : "disabled"}>
+        ${avail ? `<img src="/api/scan?file=${encodeURIComponent(it.file)}&w=240" alt="Test scan ${esc(it.file)}" loading="lazy">` : `<div class="noimg">${esc(it.file.split("/").pop())}</div>`}
+        <div class="d-body">true <b>${esc(classes[it.true])}</b> · predicted <b>${esc(classes[it.pred])}</b><br><span class="muted">P(urgent) ${pct(it.pu, 0)} · patient ${esc(it.patient)}</span></div>
+      </button>`).join("") || `<p class="muted">None.</p>`}</div>`;
+  if (avail) $$(".drill-item", box).forEach((b) => b.addEventListener("click", async () => {
+    const it = shown[+b.dataset.k];
+    const blob = await (await fetch(`/api/scan?file=${encodeURIComponent(it.file)}`)).blob();
+    analyse(blob, it.file.split("/").pop(), classes[it.true]);
+  }));
+}
 
 /* ======================= playful layer ======================= */
 // 7. the mascot: a friendly eye. mood: "" | "looking" | "happy" | "worried"

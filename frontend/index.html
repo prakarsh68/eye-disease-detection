@@ -237,7 +237,13 @@
 
       <div class="subpanel" data-group="results" data-tab="overview">
         <p class="muted small" id="level-note"></p>
-        <div id="stat-tiles" class="tiles"></div>
+        <div class="card outcome-card">
+          <span class="label">What happened to every test <span id="oc-unit">scan</span></span>
+          <div id="outcome"><p class="muted"><span class="spinner"></span>Loading test predictions…</p></div>
+        </div>
+        <details class="card more-numbers"><summary>All numbers, with 95% confidence ranges</summary>
+          <div id="stat-tiles" class="tiles compact"></div>
+        </details>
       </div>
 
       <div class="subpanel" data-group="results" data-tab="threshold" hidden>
