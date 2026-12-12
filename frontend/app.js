@@ -144,7 +144,7 @@ function renderResult() {
   const bars = info.classes.map((c) => `
     <button class="bar-row" data-c="${esc(c)}" aria-pressed="${c === state.camClass}" title="Show the heatmap for ${esc(c)}">
       <span><span class="swatch" style="background:${CLASS_COLOR[c]}"></span>${esc(ci[c].display_name)}</span>
-      <span class="bar-track"><span class="bar-fill" style="width:${(100 * r.probabilities[c]).toFixed(1)}%"></span></span>
+      <span class="bar-track"><span class="bar-fill" style="width:${(100 * r.probabilities[c]).toFixed(1)}%;background:${CLASS_COLOR[c]}"></span></span>
       <span class="bar-val">${pct(r.probabilities[c])}</span>
     </button>`).join("");
 
