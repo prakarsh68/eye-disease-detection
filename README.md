@@ -10,15 +10,15 @@ Retinal disease triage from OCT B-scans with a CNN trained **from scratch** (CNV
 |---|---|---|
 | A1 | 1. Data: parsing, dedupe, patient-level split, 192 px cache | ✅ |
 | A1 | 2. ScratchResNet + GPU augmentation + training loop | ✅ (30 epochs, 52 min) |
-| A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ✅ (test: acc 96.0%, bal. acc 95.1%, urgent sens. 97.0%) |
-| A2 | 4. Web app (FastAPI + HTML/JS) | ✅ code, ⏳ check on real model |
-| B  | Pretrained ResNet-18 on the same split + comparison | after Phase A |
+| A1 | 3. Evaluation (`evaluate.py`), calibration, Grad-CAM audit, export | ✅ test per scan: acc 96.0%, bal. acc 95.1%, urgent sens. 97.0% [94.9–98.6]; per case: urgent sens. 91.9% (below the 97% target) |
+| A2 | 4. Web app (FastAPI + HTML/JS) | ✅ checked on the real model; matches the notebook (`scripts/check_app_parity.py`); condition texts reviewed |
+| B  | Pretrained ResNet-18 on the same split + comparison | next |
 
 ## Local setup (VS Code + NVIDIA GPU)
 
 Training runs locally, not in Colab. The RTX 5050 (Blackwell) needs a PyTorch build for **CUDA 12.8+**.
 
-Windows (PowerShell), Python 3.11 or 3.12:
+Windows (PowerShell), Python 3.11–3.13:
 
 ```
 python -m venv retina-env
